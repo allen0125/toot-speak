@@ -10,6 +10,29 @@ An iOS app for deep English listening practice on material you bring yourself: i
 
 应用不内置任何课程内容。你导入的音频和文本需要你有权使用。
 
+## 界面预览
+
+<p>
+  <a href="docs/screenshots/iphone-immersion.webp"><img src="docs/screenshots/iphone-immersion.webp" width="31%" alt="iPhone 盲听界面，收起字幕，带着引导问题听完整段英语"></a>
+  <a href="docs/screenshots/iphone-dictation.webp"><img src="docs/screenshots/iphone-dictation.webp" width="31%" alt="iPhone 逐句听写界面，循环播放当前句并核对输入的英文"></a>
+  <a href="docs/screenshots/iphone-analysis.webp"><img src="docs/screenshots/iphone-analysis.webp" width="31%" alt="iPhone 词句精析界面，显示第一句英文的翻译、结构和朗读提示"></a>
+</p>
+
+<details>
+<summary>查看 iPad 的词句精析画面</summary>
+<p><a href="docs/screenshots/ipad-analysis.webp"><img src="docs/screenshots/ipad-analysis.webp" width="600" alt="iPad 词句精析界面同时展示五句课文和六个核心词搭"></a></p>
+</details>
+
+## 试一堂示例课
+
+在 iPhone 或 iPad 上跟随《A Rainy Morning》听一个雨天等车的小故事。课程包约 600 KiB，包含 19 秒英文朗读、五句带时间轴的字幕、中文精析和六个词搭。[下载原创示例课](https://raw.githubusercontent.com/allen0125/toot-speak/main/examples/TootSpeak-Sample.tootpack)
+
+1. 安装 Toot Speak 后，将上面的课程包存到「文件」。
+2. 打开「精修」，点右上角的加号，再点「导入课程包（.tootpack）」，选中刚下载的文件。
+3. 在「街角英语」中打开 *A Rainy Morning*。先不看字幕，听听两个人为什么错过了车。切到「逐句听写」，输入第一句，点「核对批改」，再到「词句精析」对照原文。示例课已附带笔记，五个阶段都可以直接体验。
+
+[示例课与音频来源](examples/README.md)
+
 ## 功能
 
 - **五阶学习**
