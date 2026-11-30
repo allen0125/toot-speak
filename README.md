@@ -1,5 +1,9 @@
 # Toot Speak
 
+[![Toot Speak 演示视频](https://img.youtube.com/vi/3_p1-zkQYRc/maxresdefault.jpg)](https://www.youtube.com/watch?v=3_p1-zkQYRc)
+
+*▲ 点击封面观看完整演示视频*
+
 一款用自己的英语听力材料做「精听精学」的 iOS 应用。导入音频（可带 LRC / 文本字幕），在手机上按五个阶段把一篇材料练透：盲听 → 听写 → 精析 → 背诵 → 转述。
 
 An iOS app for deep English listening practice on material you bring yourself: import audio (with or without a transcript), let the phone re-time every sentence on device, have your own AI provider write study notes, and work through a five-stage loop — blind listening, dictation, close reading, recitation and retelling.
