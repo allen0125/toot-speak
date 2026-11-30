@@ -30,3 +30,8 @@ Config/Local.xcconfig
 # Temporary / Scratch
 *.tmp
 *.swp
+
+# Release and promo material (App Store assets, videos) stay out of the public repo
+release/
+*.mp4
+*.mov
