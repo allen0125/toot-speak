@@ -1,0 +1,78 @@
+name: NCEFlow
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  NCEFlow:
+    type: application
+    platform: iOS
+    # Bundle ID and signing team come from here; your own values go in Config/Local.xcconfig
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
+    sources:
+      - path: NCEFlow
+        excludes:
+          - "**/*.md"
+    resources:
+      - path: NCEFlow/Resources
+    info:
+      path: NCEFlow/Info.plist
+      properties:
+        CFBundleDisplayName: "Toot Speak"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen:
+          UIColorName: ""
+          UIImageName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: "用于原速背诵与主动转述阶段的语音录制及原音对比，音频仅存储于您的设备本地。"
+        NSSpeechRecognitionUsageDescription: "在本机识别导入音频中的英语语音，用来校准字幕时间轴或在没有字幕时生成文本。音频不会上传。"
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIBackgroundModes:
+          - audio
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: "Toot Speak 课程包"
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.allen0125.tootspeak.coursepack
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.allen0125.tootspeak.coursepack
+            UTTypeDescription: "Toot Speak 课程包"
+            UTTypeConformsTo:
+              - public.data
+              - public.content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - tootpack
+              public.mime-type:
+                - application/x-tootspeak-coursepack
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent

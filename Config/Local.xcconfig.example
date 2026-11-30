@@ -1,0 +1,6 @@
+// Copy to Config/Local.xcconfig (git-ignored) to build for a device with your own Apple account.
+// Your Team ID is under Membership details at https://developer.apple.com/account
+
+DEVELOPMENT_TEAM = ABCDE12345
+// Use your own bundle identifier if the default is taken by your team:
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.tootspeak

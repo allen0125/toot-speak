@@ -1,0 +1,66 @@
+# Toot Speak
+
+一款用自己的英语听力材料做「精听精学」的 iOS 应用。导入音频（可带 LRC / 文本字幕），在手机上按五个阶段把一篇材料练透：盲听 → 听写 → 精析 → 背诵 → 转述。
+
+An iOS app for deep English listening practice on material you bring yourself: import audio (with or without a transcript), let the phone re-time every sentence on device, have your own AI provider write study notes, and work through a five-stage loop — blind listening, dictation, close reading, recitation and retelling.
+
+应用不内置任何课程内容。你导入的音频和文本需要你有权使用。
+
+## 功能
+
+- **五阶学习**
+  1. 盲听：隐藏字幕完整听，带着引导问题抓主线，自评理解程度。
+  2. 听写：单句播放 / 循环 / 连播，逐词比对，标出漏听的弱读与连读。
+  3. 精析：逐句译文、句子结构、用法要点、英式朗读提示和核心词搭；轻触单词离线查词（音标、释义、词形），可加入生词本。
+  4. 背诵：四档遮罩提词，按原速节拍推进，本地录音与原音对比。
+  5. 转述：按复述线索用自己的话复述，检测是否照抄原句。
+- **导入**：选一个文件夹，其中每个装有音频的文件夹成为一个合集（例如「第二册」「第三册」）；音频与同名或同编号的 LRC / TXT 自动配对，也支持 `mp3/` + `lrc/` 分开存放、一课一个文件夹等常见目录结构。课名和合集名导入前可改。
+- **本机对齐**：用系统离线语音识别逐句重新校准时间轴，修正 LRC 的时间偏差；没有字幕的音频会自动生成文本。音频不会离开设备。
+- **AI 解析（自带服务）**：Claude、OpenAI、Gemini、Grok、DeepSeek、Kimi、GLM / Z.ai、通义千问、豆包 / BytePlus、OpenRouter、硅基流动、Ollama / LM Studio，或任何 OpenAI / Anthropic 兼容的自定义地址；有中国大陆与海外两套平台的服务商可切换区域。只发送课文文本，API Key 存在系统钥匙串。
+- **课程包（`.tootpack`）**：把一个合集连同时间轴、精析笔记和音频导出成一个文件，用隔空投送或「文件」分享，在另一台设备上直接导入。
+- **学习记录**：每日专注时长、连续天数、16 周热力图和生词本。
+
+## 构建
+
+需要 Xcode 26（iOS 26 SDK）和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+
+```bash
+brew install xcodegen
+xcodegen generate
+open NCEFlow.xcodeproj
+```
+
+模拟器可以直接运行。要装到真机，把 `Config/Local.xcconfig.example` 复制为 `Config/Local.xcconfig`（已被 git 忽略），填入你的 Team ID，必要时换一个自己的 Bundle ID。
+
+注意：iOS 模拟器里没有语音识别模型，导入时会保留 LRC 原有时间；对齐需要在真机上运行。
+
+## 课程包格式
+
+`.tootpack` 是一个未压缩的 tar（ustar）归档：
+
+```
+manifest.json                   {"format": "tootspeak-coursepack", "version": 1, "collection": {...}, "lessons": [...]}
+lessons/<lessonID>/lesson.json  一课的全部数据（与应用内存储的 Lesson 结构相同）
+lessons/<lessonID>/audio.<ext>  音频
+```
+
+导入时保留课程 ID：再次导入同一个课程包会就地更新这些课，学习进度不丢。实现见 `NCEFlow/Services/Import/CoursePack.swift`。
+
+## 目录
+
+```
+NCEFlow/
+  Models/            课程、句子、笔记、学习进度等数据结构
+  Services/          课程库、音频引擎、学习记录
+  Services/Import/   文件夹扫描与配对、字幕解析、本机对齐、课程包
+  Services/AI/       服务商配置、HTTP 客户端、解析提示词
+  Views/             首页、导入、AI 设置、五阶工作台
+scripts/             离线词典与应用图标的生成脚本
+Config/              构建配置（签名放在本地的 Local.xcconfig）
+```
+
+## 许可
+
+本项目以 [MIT 许可证](LICENSE) 发布，允许商业使用、修改和再分发，只需保留版权与许可声明。
+
+离线词典 `NCEFlow/Resources/Lexicon/lexicon.json` 由 [ECDICT](https://github.com/skywind3000/ECDICT) 生成，ECDICT 同样采用 MIT 许可证，原始声明见 [`scripts/licenses/ECDICT-LICENSE.txt`](scripts/licenses/ECDICT-LICENSE.txt)（词典文件内也附带了该声明）。

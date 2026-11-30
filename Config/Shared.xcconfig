@@ -1,0 +1,9 @@
+// Build settings shared by every configuration of the NCEFlow target.
+//
+// Signing and app identity are personal: put yours in Config/Local.xcconfig (git-ignored),
+// starting from Config/Local.xcconfig.example. Simulator builds need neither.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.allen0125.nceflow
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
