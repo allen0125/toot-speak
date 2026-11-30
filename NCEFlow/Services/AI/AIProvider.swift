@@ -137,6 +137,21 @@ struct ResolvedAIConfig: Sendable {
     let model: String
     let apiKey: String
     let jsonMode: Bool
+
+    var recipient: AIRecipient { AIRecipient(providerID: providerID, baseURL: baseURL) }
+}
+
+struct AIRecipient: Codable, Equatable, Sendable {
+    let providerID: String
+    let baseURL: String
+
+    var name: String { AIProviderPreset.preset(id: providerID).name }
+}
+
+struct LessonSharingGrant: Codable {
+    let id: UUID
+    let recipient: AIRecipient
+    var automaticImports = false
 }
 
 @MainActor
@@ -146,20 +161,30 @@ final class AISettingsStore {
     private let providerKey = "tootspeak.ai.provider.v1"
     private let configsKey = "tootspeak.ai.configs.v1"
     private let levelKey = "tootspeak.ai.level.v1"
-    private let autoKey = "tootspeak.ai.autoAnalyze.v1"
+    private let grantKey = "tootspeak.ai.lessonSharing.v1"
     private let concurrencyKey = "tootspeak.ai.concurrency.v1"
 
     var providerID: String {
-        didSet { defaults.set(providerID, forKey: providerKey) }
+        didSet {
+            if oldValue != providerID { revokeLessonSharing() }
+            defaults.set(providerID, forKey: providerKey)
+        }
     }
     private(set) var configs: [String: AIProviderConfig]
     /// 0 = let the AI judge the material; 1…4 = beginner … advanced explanations
     var explanationLevel: Int {
         didSet { defaults.set(explanationLevel, forKey: levelKey) }
     }
-    var autoAnalyzeOnImport: Bool {
-        didSet { defaults.set(autoAnalyzeOnImport, forKey: autoKey) }
+    private(set) var sharingGrant: LessonSharingGrant? {
+        didSet {
+            if let sharingGrant, let data = try? JSONEncoder().encode(sharingGrant) {
+                defaults.set(data, forKey: grantKey)
+            } else {
+                defaults.removeObject(forKey: grantKey)
+            }
+        }
     }
+    @ObservationIgnored private var lessonSession: URLSession?
     var maxConcurrency: Int {
         didSet { defaults.set(maxConcurrency, forKey: concurrencyKey) }
     }
@@ -177,8 +202,48 @@ final class AISettingsStore {
             configs = [:]
         }
         explanationLevel = defaults.object(forKey: levelKey) as? Int ?? 0
-        autoAnalyzeOnImport = defaults.object(forKey: autoKey) as? Bool ?? true
+        // Older releases enabled automatic analysis by default. That setting never granted consent.
+        sharingGrant = defaults.data(forKey: grantKey).flatMap { try? JSONDecoder().decode(LessonSharingGrant.self, from: $0) }
         maxConcurrency = defaults.object(forKey: concurrencyKey) as? Int ?? 2
+        if let grant = sharingGrant,
+           grant.recipient != AIRecipient(providerID: providerID, baseURL: config(for: providerID).baseURL) {
+            revokeLessonSharing()
+        }
+    }
+
+    var automaticAnalysisGrantID: UUID? {
+        guard let grant = sharingGrant, grant.automaticImports else { return nil }
+        return grant.id
+    }
+
+    func allowLessonSharing(with recipient: AIRecipient) -> UUID? {
+        guard resolved?.recipient == recipient else { return nil }
+        if let grant = sharingGrant, grant.recipient == recipient { return grant.id }
+        revokeLessonSharing()
+        let grant = LessonSharingGrant(id: UUID(), recipient: recipient)
+        sharingGrant = grant
+        return grant.id
+    }
+
+    func setAutomaticAnalysis(_ enabled: Bool) {
+        sharingGrant?.automaticImports = enabled
+    }
+
+    func revokeLessonSharing() {
+        sharingGrant = nil
+        lessonSession?.invalidateAndCancel()
+        lessonSession = nil
+    }
+
+    /// Check each HTTP attempt, including parallel chunks and retries after a provider rate limit.
+    func sendLessonRequest(_ request: URLRequest, grantID: UUID) async throws -> (Data, URLResponse) {
+        guard let grant = sharingGrant, grant.id == grantID,
+              let base = URL(string: grant.recipient.baseURL) else { throw AIError.permissionRequired }
+        let policy = AIRecipientRedirectPolicy(baseURL: base)
+        guard policy.allows(request.url) else { throw AIError.permissionRequired }
+        let session = lessonSession ?? AIClient.makeSession(delegate: policy)
+        lessonSession = session
+        return try await session.data(for: request)
     }
 
     var preset: AIProviderPreset { AIProviderPreset.preset(id: providerID) }
@@ -207,6 +272,9 @@ final class AISettingsStore {
     }
 
     func setConfig(_ config: AIProviderConfig, for id: String) {
+        if let grant = sharingGrant, grant.recipient.providerID == id, grant.recipient.baseURL != config.baseURL {
+            revokeLessonSharing()
+        }
         configs[id] = config
         if let data = try? JSONEncoder().encode(configs) {
             defaults.set(data, forKey: configsKey)
@@ -241,7 +309,9 @@ final class AISettingsStore {
         let key = apiKey(for: id)
         let base = cfg.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let model = cfg.model.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !base.isEmpty, !model.isEmpty, URL(string: base) != nil else { return nil }
+        guard !model.isEmpty, let url = URL(string: base), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+              url.host?.isEmpty == false, url.user == nil, url.password == nil,
+              url.query == nil, url.fragment == nil else { return nil }
         if preset.keyRequired && key.isEmpty { return nil }
         return ResolvedAIConfig(providerID: id, providerName: preset.name, wire: id == "custom" ? cfg.wire : preset.wire,
                                 baseURL: base, model: model, apiKey: key, jsonMode: cfg.jsonMode)

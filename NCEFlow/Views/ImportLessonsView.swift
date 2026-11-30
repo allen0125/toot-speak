@@ -19,7 +19,8 @@ struct ImportLessonsView: View {
     @State private var showingPicker = false
     @State private var isScanning = false
     @State private var scanMessage: String?
-    @State private var analyzeAfterImport = true
+    @State private var analysisGrantID: UUID?
+    @State private var sharingPrompt: LessonSharingPrompt?
     @State private var isImporting = false
     @State private var importedCount = 0
 
@@ -65,6 +66,7 @@ struct ImportLessonsView: View {
                 }
             }
             .interactiveDismissDisabled(isImporting)
+            .lessonSharingAlert($sharingPrompt, ai: ai)
             .fileImporter(isPresented: $showingPicker, allowedContentTypes: allowedTypes, allowsMultipleSelection: true) { result in
                 guard case .success(let urls) = result, !urls.isEmpty else { return }
                 switch pickMode {
@@ -76,7 +78,7 @@ struct ImportLessonsView: View {
                 }
             }
             .onAppear {
-                analyzeAfterImport = ai.autoAnalyzeOnImport
+                analysisGrantID = ai.automaticAnalysisGrantID
                 #if DEBUG
                 let args = ProcessInfo.processInfo.arguments
                 if let i = args.firstIndex(of: "--scan-folder"), i + 1 < args.count, groups.isEmpty {
@@ -341,7 +343,14 @@ struct ImportLessonsView: View {
     private var optionsCard: some View {
         FrostedGlassCard(cornerRadius: 24, padding: 20, frostIntensity: activity.glassFrostIntensity) {
             VStack(alignment: .leading, spacing: 14) {
-                Toggle(isOn: $analyzeAfterImport) {
+                Toggle(isOn: Binding(get: { analysisGrantID != nil && analysisGrantID == ai.sharingGrant?.id },
+                                     set: { enabled in
+                    if enabled {
+                        LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { analysisGrantID = $0 }
+                    } else {
+                        analysisGrantID = nil
+                    }
+                })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("导入后用 AI 解析")
                             .font(.system(size: 14, weight: .medium))
@@ -366,11 +375,11 @@ struct ImportLessonsView: View {
     private func runImport() async {
         isImporting = true
         importedCount = 0
-        let analyze = analyzeAfterImport && ai.isConfigured
+        let grantID = analysisGrantID
         for group in groups where !group.items.isEmpty {
             let target = library.createCollection(named: group.name).id
             let base = importedCount
-            await importer.importItems(group.items, into: target, analyze: analyze) { done in
+            await importer.importItems(group.items, into: target, analysisGrantID: grantID) { done in
                 importedCount = base + done
             }
         }

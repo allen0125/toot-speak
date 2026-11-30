@@ -1,5 +1,35 @@
 import SwiftUI
 
+@MainActor
+struct LessonSharingPrompt {
+    let recipient: AIRecipient
+    let onAllow: (UUID) -> Void
+
+    static func request(from ai: AISettingsStore, prompt: Binding<Self?>, onAllow: @escaping (UUID) -> Void) {
+        guard let recipient = ai.resolved?.recipient else { return }
+        if let grant = ai.sharingGrant, grant.recipient == recipient {
+            onAllow(grant.id)
+        } else {
+            prompt.wrappedValue = Self(recipient: recipient, onAllow: onAllow)
+        }
+    }
+}
+
+extension View {
+    func lessonSharingAlert(_ prompt: Binding<LessonSharingPrompt?>, ai: AISettingsStore) -> some View {
+        alert("允许向这个 AI 服务发送课程文本？", isPresented: Binding(
+            get: { prompt.wrappedValue != nil }, set: { if !$0 { prompt.wrappedValue = nil } }
+        ), presenting: prompt.wrappedValue) { request in
+            Button("允许发送") {
+                if let id = ai.allowLessonSharing(with: request.recipient) { request.onAllow(id) }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { request in
+            Text("接收方：\(request.recipient.name)\n\(request.recipient.baseURL)\n\n每次解析会发送课程标题、句子编号和全文（含语音转写），用来生成学习笔记。音频保留在本机。开启自动解析后，新导入的课程也会发送。你可以随时在「AI 解析服务」中撤回授权。")
+        }
+    }
+}
+
 struct AISettingsView: View {
     @Environment(AISettingsStore.self) private var ai
     @Environment(StudyActivityStore.self) private var activity
@@ -15,6 +45,7 @@ struct AISettingsView: View {
     @State private var isFetchingModels = false
     @State private var isTesting = false
     @State private var testResult: (ok: Bool, text: String)?
+    @State private var sharingPrompt: LessonSharingPrompt?
 
     var body: some View {
         @Bindable var settings = ai
@@ -26,7 +57,7 @@ struct AISettingsView: View {
                     providerList
                     connectionCard
                     behaviourCard(settings: settings)
-                    Text("只有课文文本会发送给你选择的 AI 服务；音频始终留在本机，时间轴对齐由系统离线语音识别完成。API Key 保存在系统钥匙串里。")
+                    Text("时间轴对齐在本机完成。API Key 保存在系统钥匙串中，连接服务时用于身份验证。")
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, 6)
@@ -38,6 +69,7 @@ struct AISettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { load(ai.providerID) }
         .onDisappear { save() }
+        .lessonSharingAlert($sharingPrompt, ai: ai)
     }
 
     // MARK: - Provider list
@@ -242,9 +274,28 @@ struct AISettingsView: View {
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
                 }
                 Divider().opacity(0.18)
-                Toggle("导入后自动解析", isOn: $settings.autoAnalyzeOnImport)
+                Toggle("导入后自动解析", isOn: Binding(
+                    get: { ai.automaticAnalysisGrantID != nil },
+                    set: { enabled in
+                        save()
+                        if enabled {
+                            guard ai.isConfigured else {
+                                testResult = (false, "请先填写有效的服务地址、模型和所需的 API Key。")
+                                return
+                            }
+                            LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { _ in ai.setAutomaticAnalysis(true) }
+                        } else {
+                            ai.setAutomaticAnalysis(false)
+                        }
+                    }))
                     .font(.system(size: 14, weight: .medium))
                     .tint(GlassPalette.celadon)
+                if let grant = ai.sharingGrant {
+                    Text("已允许向 \(grant.recipient.name)（\(grant.recipient.baseURL)）发送要解析的课程标题和全文。")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    Button("撤回课程文本共享授权", role: .destructive) { ai.revokeLessonSharing() }
+                        .font(.system(size: 14))
+                }
                 Divider().opacity(0.18)
                 Stepper(value: $settings.maxConcurrency, in: 1...4) {
                     VStack(alignment: .leading, spacing: 2) {

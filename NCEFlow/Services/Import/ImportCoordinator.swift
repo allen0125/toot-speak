@@ -31,11 +31,12 @@ final class ImportCoordinator {
 
     private enum Job: Codable, Equatable {
         case align(String)
-        case analyze(String)
+        // Older persisted jobs have no grant ID and must never send text.
+        case analyze(String, grantID: UUID?)
 
         var lessonID: String {
             switch self {
-            case .align(let id), .analyze(let id): return id
+            case .align(let id), .analyze(let id, _): return id
             }
         }
     }
@@ -69,16 +70,12 @@ final class ImportCoordinator {
         phases[lessonID]
     }
 
-    func clearFailure(_ lessonID: String) {
-        if case .failed = phases[lessonID] { phases[lessonID] = nil }
-    }
-
     // MARK: - Public entry points
 
     /// Copies files into the library right away (security-scoped URLs expire), then queues processing.
     /// `progress` is called after each file with the number handled so far.
     @discardableResult
-    func importItems(_ items: [ImportItem], into collectionID: String, analyze: Bool,
+    func importItems(_ items: [ImportItem], into collectionID: String, analysisGrantID: UUID?,
                      progress: (Int) -> Void = { _ in }) async -> [String] {
         var created: [String] = []
         for (i, item) in items.enumerated() {
@@ -87,8 +84,8 @@ final class ImportCoordinator {
                 created.append(lesson.id)
                 phases[lesson.id] = .queued
                 queue.append(.align(lesson.id))
-                if analyze && ai.isConfigured {
-                    queue.append(.analyze(lesson.id))
+                if let analysisGrantID, ai.sharingGrant?.id == analysisGrantID {
+                    queue.append(.analyze(lesson.id, grantID: analysisGrantID))
                 }
                 saveQueue()
                 startWorker()
@@ -134,6 +131,7 @@ final class ImportCoordinator {
     /// (and keep their progress, collection and position), new ones join the pack's collection.
     @discardableResult
     func importPack(_ url: URL) async -> Bool {
+        let grantID = ai.automaticAnalysisGrantID
         packActivity = "正在导入课程包…"
         defer { packActivity = nil }
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("pack-\(UUID().uuidString)", isDirectory: true)
@@ -172,8 +170,8 @@ final class ImportCoordinator {
                 if lesson.alignment == nil || lesson.alignment?.method == .lrc || lesson.alignment?.method == .estimated {
                     realign(lesson.id)
                 }
-                if lesson.analysis == nil, ai.autoAnalyzeOnImport, ai.isConfigured {
-                    analyze(lesson.id)
+                if lesson.analysis == nil, let grantID, grantID == ai.automaticAnalysisGrantID {
+                    analyze(lesson.id, grantID: grantID)
                 }
             }
             notice = "已导入「\(target.name)」：" + [added > 0 ? "新增 \(added) 课" : nil, updated > 0 ? "更新 \(updated) 课" : nil]
@@ -190,18 +188,18 @@ final class ImportCoordinator {
         enqueue(.align(lessonID))
     }
 
-    func analyze(_ lessonID: String) {
-        guard ai.isConfigured else {
-            phases[lessonID] = .failed(AIError.notConfigured.localizedDescription)
+    func analyze(_ lessonID: String, grantID: UUID) {
+        guard ai.sharingGrant?.id == grantID else {
+            phases[lessonID] = .failed(AIError.permissionRequired.localizedDescription)
             return
         }
-        enqueue(.analyze(lessonID))
+        enqueue(.analyze(lessonID, grantID: grantID))
     }
 
     private func enqueue(_ job: Job) {
         let id = job.lessonID
-        if let phase = phases[id], phase.isActive { return }
-        phases[id] = .queued
+        guard current != job, !queue.contains(job) else { return }
+        if current?.lessonID != id { phases[id] = .queued }
         queue.append(job)
         saveQueue()
         startWorker()
@@ -226,7 +224,11 @@ final class ImportCoordinator {
     private func restoreQueue() {
         guard let data = try? Data(contentsOf: queueFile),
               let jobs = try? JSONDecoder().decode([Job].self, from: data) else { return }
-        queue = jobs.filter { library.lesson(id: $0.lessonID) != nil }
+        queue = jobs.filter { job in
+            guard library.lesson(id: job.lessonID) != nil else { return false }
+            if case .analyze(_, let grantID) = job { return grantID != nil && grantID == ai.sharingGrant?.id }
+            return true
+        }
         for job in queue { phases[job.lessonID] = .queued }
         saveQueue()
         startWorker()
@@ -361,7 +363,7 @@ final class ImportCoordinator {
     private func run(_ job: Job) async {
         switch job {
         case .align(let id): await runAlignment(id)
-        case .analyze(let id): await runAnalysis(id)
+        case .analyze(let id, let grantID): await runAnalysis(id, grantID: grantID)
         }
     }
 
@@ -395,14 +397,22 @@ final class ImportCoordinator {
         if updated.sentences.isEmpty {
             phases[id] = .failed("没有识别到可学习的英语内容")
         } else {
-            phases[id] = queue.contains { if case .analyze(id) = $0 { return true }; return false } ? .queued : nil
+            phases[id] = queue.contains { $0.lessonID == id } ? .queued : nil
         }
     }
 
-    private func runAnalysis(_ id: String) async {
+    private func runAnalysis(_ id: String, grantID: UUID?) async {
         guard let lesson = library.lesson(id: id) else { phases[id] = nil; return }
+        guard let grantID, let grant = ai.sharingGrant, grant.id == grantID else {
+            phases[id] = .failed(AIError.permissionRequired.localizedDescription)
+            return
+        }
         guard let config = ai.resolved else {
             phases[id] = .failed(AIError.notConfigured.localizedDescription)
+            return
+        }
+        guard config.recipient == grant.recipient else {
+            phases[id] = .failed(AIError.permissionRequired.localizedDescription)
             return
         }
         guard !lesson.sentences.isEmpty else {
@@ -412,9 +422,15 @@ final class ImportCoordinator {
         phases[id] = .analyzing(done: 0, total: 1)
         let level = ai.explanationLevel == 0 ? nil : ai.explanationLevel
         do {
-            let analyzed = try await LessonAnalyzer.analyze(lesson, client: AIClient(config: config), levelOverride: level,
+            let client = AIClient(config: config, send: { [ai] request in
+                try await ai.sendLessonRequest(request, grantID: grantID)
+            })
+            let analyzed = try await LessonAnalyzer.analyze(lesson, client: client, levelOverride: level,
                                                             concurrency: ai.maxConcurrency) { [weak self] done, total in
-                Task { @MainActor in self?.phases[id] = .analyzing(done: done, total: total) }
+                Task { @MainActor in
+                    guard case .analyzing = self?.phases[id] else { return }
+                    self?.phases[id] = .analyzing(done: done, total: total)
+                }
             }
             // Keep timings that may have changed while the AI was working
             var merged = analyzed

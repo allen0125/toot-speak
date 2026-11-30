@@ -2,6 +2,7 @@ import Foundation
 
 enum AIError: LocalizedError {
     case notConfigured
+    case permissionRequired
     case badURL(String)
     case http(status: Int, message: String)
     case emptyResponse
@@ -12,6 +13,7 @@ enum AIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured: return "还没有配置 AI 服务，请在「设置 › AI 解析服务」中填写。"
+        case .permissionRequired: return "课程文本共享授权已失效。请重新选择 AI 解析。"
         case .badURL(let s): return "Base URL 无效：\(s)"
         case let .http(status, message): return "服务返回 \(status)：\(message)"
         case .emptyResponse: return "AI 没有返回内容"
@@ -26,13 +28,16 @@ enum AIError: LocalizedError {
 /// and every other vendor speaks the OpenAI Chat Completions format.
 struct AIClient: Sendable {
     let config: ResolvedAIConfig
+    var send: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { try await AIClient.session.data(for: $0) }
 
-    static let session: URLSession = {
+    private static let session = makeSession()
+
+    static func makeSession(delegate: URLSessionDelegate? = nil) -> URLSession {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 300   // long analyses with thinking models
         c.timeoutIntervalForResource = 900
-        return URLSession(configuration: c)
-    }()
+        return URLSession(configuration: c, delegate: delegate, delegateQueue: nil)
+    }
 
     /// Anthropic API version and the models that accept server-side refusal fallbacks.
     static let anthropicVersion = "2026-10-21"
@@ -124,7 +129,7 @@ struct AIClient: Sendable {
         for (k, v) in (config.wire == .anthropic ? anthropicHeaders : openAIHeaders) {
             request.setValue(v, forHTTPHeaderField: k)
         }
-        let (data, response) = try await Self.session.data(for: request)
+        let (data, response) = try await send(request)
         try check(response, data)
         let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let items = (obj?["data"] as? [[String: Any]]) ?? (obj?["models"] as? [[String: Any]]) ?? []
@@ -181,7 +186,7 @@ struct AIClient: Sendable {
         var attempt = 0
         while true {
             do {
-                let (data, response) = try await Self.session.data(for: request)
+                let (data, response) = try await send(request)
                 try check(response, data)
                 return data
             } catch AIError.http(let status, let message) where (status == 429 || status >= 500) && attempt < 2 {
@@ -202,6 +207,27 @@ struct AIClient: Sendable {
             }
             throw AIError.http(status: http.statusCode, message: String(message.prefix(300)))
         }
+    }
+}
+
+/// A proxy may redirect an upload. Keep lesson text within the endpoint the learner approved.
+final class AIRecipientRedirectPolicy: NSObject, URLSessionTaskDelegate {
+    let baseURL: URL
+
+    init(baseURL: URL) { self.baseURL = baseURL }
+
+    func allows(_ url: URL?) -> Bool {
+        guard let url else { return false }
+        let basePath = baseURL.standardized.pathComponents.filter { $0 != "/" }
+        let targetPath = url.standardized.pathComponents.filter { $0 != "/" }
+        return url.scheme?.lowercased() == baseURL.scheme?.lowercased() &&
+            url.host?.lowercased() == baseURL.host?.lowercased() && url.port == baseURL.port &&
+            targetPath.starts(with: basePath)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(allows(request.url) ? request : nil)
     }
 }
 

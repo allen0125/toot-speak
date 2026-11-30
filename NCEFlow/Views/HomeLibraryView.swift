@@ -20,6 +20,7 @@ struct HomeLibraryView: View {
     @State private var deletingCollection: LessonCollection?
     @State private var exportedPack: ExportedPack?
     @State private var exportError: String?
+    @State private var sharingPrompt: LessonSharingPrompt?
 
     var body: some View {
         NavigationStack {
@@ -44,6 +45,7 @@ struct HomeLibraryView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .lessonSharingAlert($sharingPrompt, ai: ai)
             .overlay(alignment: .bottom) {
                 if let activity = importer.packActivity {
                     HStack(spacing: 10) {
@@ -500,8 +502,9 @@ struct HomeLibraryView: View {
         .buttonStyle(.plain)
         .contextMenu {
             Button(lesson.hasStudyNotes ? "重新 AI 解析" : "AI 解析", systemImage: "sparkles") {
-                importer.analyze(lesson.id)
+                LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { importer.analyze(lesson.id, grantID: $0) }
             }
+            .disabled(!ai.isConfigured)
             Button("重新对齐时间轴", systemImage: "waveform") {
                 importer.realign(lesson.id)
             }

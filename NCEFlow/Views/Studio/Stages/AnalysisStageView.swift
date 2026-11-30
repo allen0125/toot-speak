@@ -14,6 +14,7 @@ struct AnalysisStageView: View {
     @State private var inspectedWord: String?
     @State private var inspectedSentenceText: String = ""
     @State private var showingSystemDict = false
+    @State private var sharingPrompt: LessonSharingPrompt?
     @State private var showingTranslation = false
     @State private var translationTargetText: String = ""
     /// Inline translation of the current sentence is revealed on demand (think first, then check)
@@ -116,6 +117,7 @@ struct AnalysisStageView: View {
             }
         }
         .translationPresentation(isPresented: $showingTranslation, text: translationTargetText)
+        .lessonSharingAlert($sharingPrompt, ai: ai)
         .onChange(of: audio.focusedSentenceID) { _, _ in
             inspectedWord = nil
             revealTranslation = false
@@ -142,8 +144,9 @@ struct AnalysisStageView: View {
                     .foregroundStyle(GlassPalette.roseQuartz)
                     .lineLimit(2)
                 Spacer()
-                Button("重试") { importer.clearFailure(lesson.id); importer.analyze(lesson.id) }
+                Button("重试", action: requestAnalysis)
                     .font(.system(size: 13, weight: .medium))
+                    .disabled(!ai.isConfigured)
             default:
                 Text(ai.isConfigured ? "用 \(ai.summary) 生成译文、结构、用法与朗读提示" : "在「设置 › AI 解析服务」中配置 AI 后，可生成逐句精析")
                     .font(.system(size: 12))
@@ -151,12 +154,16 @@ struct AnalysisStageView: View {
                     .lineLimit(2)
                 Spacer()
                 if ai.isConfigured {
-                    Button("AI 解析本课") { importer.analyze(lesson.id) }
+                    Button("AI 解析本课", action: requestAnalysis)
                         .font(.system(size: 13, weight: .semibold))
                 }
             }
         }
         .padding(.horizontal, 4)
+    }
+
+    private func requestAnalysis() {
+        LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { importer.analyze(lesson.id, grantID: $0) }
     }
 
     // MARK: - Sentence Notes (structure · usage · connected speech · translation)

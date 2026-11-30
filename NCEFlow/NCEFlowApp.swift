@@ -128,7 +128,7 @@ enum DebugLaunchArguments {
             let title = ImportPlanner.lessonTitles(for: [ImportPlanner.stem(audioURL)], transcriptTitles: [nil])[0]
             let collection = library.defaultCollection()
             await importer.importItems([ImportItem(audioURL: audioURL, transcriptURL: transcript, title: title)],
-                                       into: collection.id, analyze: ai.isConfigured)
+                                       into: collection.id, analysisGrantID: ai.automaticAnalysisGrantID)
         }
         if let pack = value("--import-pack") {
             await importer.importPack(URL(fileURLWithPath: pack))
@@ -145,7 +145,7 @@ enum DebugLaunchArguments {
         if let folder = value("--import-folder") {
             for group in ImportPlanner.scan(folder: URL(fileURLWithPath: folder)) {
                 let collection = library.createCollection(named: group.name)
-                await importer.importItems(group.items, into: collection.id, analyze: ai.isConfigured)
+                await importer.importItems(group.items, into: collection.id, analysisGrantID: ai.automaticAnalysisGrantID)
             }
         }
     }

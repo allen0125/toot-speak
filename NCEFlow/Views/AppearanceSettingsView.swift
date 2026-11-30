@@ -47,6 +47,27 @@ struct AppearanceSettingsView: View {
 
                                 Divider().opacity(0.18).padding(.leading, 56)
 
+                                NavigationLink {
+                                    PrivacyPolicyView()
+                                } label: {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: "hand.raised")
+                                            .frame(width: 24)
+                                        Text("隐私政策")
+                                            .font(.system(size: 15, weight: .semibold))
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundStyle(.tertiary)
+                                    }
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 14)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+
+                                Divider().opacity(0.18).padding(.leading, 56)
+
                                 HStack(spacing: 14) {
                                     Image(systemName: "externaldrive")
                                         .font(.system(size: 16))
@@ -206,5 +227,38 @@ struct AppearanceSettingsView: View {
                 }
             }
         }
+    }
+}
+
+private struct PrivacyPolicyView: View {
+    private static let publicURL = URL(string: "https://github.com/allen0125/toot-speak/blob/main/PRIVACY.md")!
+    private static let paragraphs: [String] = {
+        guard let url = Bundle.main.url(forResource: "PRIVACY", withExtension: "md"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .components(separatedBy: "\n\n")
+            .filter { !$0.hasPrefix("# ") }
+    }()
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Link("在浏览器中查看隐私政策", destination: Self.publicURL)
+                ForEach(Self.paragraphs, id: \.self) { paragraph in
+                    if paragraph.hasPrefix("## ") {
+                        Text(String(paragraph.dropFirst(3)))
+                            .font(.headline)
+                            .padding(.top, 8)
+                            .accessibilityAddTraits(.isHeader)
+                    } else {
+                        Text((try? AttributedString(markdown: paragraph)) ?? AttributedString(paragraph))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+        }
+        .navigationTitle("隐私政策")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

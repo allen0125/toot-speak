@@ -42,6 +42,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>连接你在 AI 设置中指定的局域网模型服务，例如电脑上的 Ollama，用来测试连接和生成课文笔记。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>用于原速背诵与主动转述阶段的语音录制及原音对比，音频仅存储于您的设备本地。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

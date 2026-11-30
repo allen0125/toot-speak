@@ -26,6 +26,8 @@ targets:
       - path: NCEFlow
         excludes:
           - "**/*.md"
+      - path: PRIVACY.md
+        buildPhase: resources
     resources:
       - path: NCEFlow/Resources
     info:
@@ -48,6 +50,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: "连接你在 AI 设置中指定的局域网模型服务，例如电脑上的 Ollama，用来测试连接和生成课文笔记。"
         NSMicrophoneUsageDescription: "用于原速背诵与主动转述阶段的语音录制及原音对比，音频仅存储于您的设备本地。"
         NSSpeechRecognitionUsageDescription: "在本机识别导入音频中的英语语音，用来校准字幕时间轴或在没有字幕时生成文本。音频不会上传。"
         NSAppTransportSecurity:
