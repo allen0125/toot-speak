@@ -33,7 +33,8 @@ targets:
     info:
       path: NCEFlow/Info.plist
       properties:
-        CFBundleDisplayName: "Toot Speak"
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
+        LSApplicationCategoryType: public.app-category.education
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen:

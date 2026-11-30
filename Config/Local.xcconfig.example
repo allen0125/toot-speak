@@ -4,3 +4,5 @@
 DEVELOPMENT_TEAM = ABCDE12345
 // Use your own bundle identifier if the default is taken by your team:
 // PRODUCT_BUNDLE_IDENTIFIER = com.example.tootspeak
+// Name shown under the home screen icon (defaults to Toot Speak):
+// APP_DISPLAY_NAME = My Toot Speak

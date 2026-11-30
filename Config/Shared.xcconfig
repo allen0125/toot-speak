@@ -5,5 +5,6 @@
 
 PRODUCT_BUNDLE_IDENTIFIER = com.allen0125.nceflow
 DEVELOPMENT_TEAM =
+APP_DISPLAY_NAME = Toot Speak
 
 #include? "Local.xcconfig"
