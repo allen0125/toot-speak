@@ -43,11 +43,11 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild archive \
-            -project NCEFlow.xcodeproj \
-            -scheme NCEFlow \
+            -project TootSpeak.xcodeproj \
+            -scheme TootSpeak \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/NCEFlow.xcarchive" \
+            -archivePath "$RUNNER_TEMP/TootSpeak.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -59,7 +59,7 @@ jobs:
       - name: Package IPA
         id: package
         run: |
-          APP="$RUNNER_TEMP/NCEFlow.xcarchive/Products/Applications/NCEFlow.app"
+          APP="$RUNNER_TEMP/TootSpeak.xcarchive/Products/Applications/TootSpeak.app"
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
           IPA_NAME="TootSpeak-${VERSION}-${BUILD_NUMBER}-unsigned.ipa"
 

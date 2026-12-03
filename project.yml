@@ -1,4 +1,4 @@
-name: NCEFlow
+name: TootSpeak
 options:
   deploymentTarget:
     iOS: "26.0"
@@ -15,7 +15,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
 
 targets:
-  NCEFlow:
+  TootSpeak:
     type: application
     platform: iOS
     # Bundle ID and signing team come from here; your own values go in Config/Local.xcconfig
@@ -23,15 +23,15 @@ targets:
       Debug: Config/Shared.xcconfig
       Release: Config/Shared.xcconfig
     sources:
-      - path: NCEFlow
+      - path: TootSpeak
         excludes:
           - "**/*.md"
       - path: PRIVACY.md
         buildPhase: resources
     resources:
-      - path: NCEFlow/Resources
+      - path: TootSpeak/Resources
     info:
-      path: NCEFlow/Info.plist
+      path: TootSpeak/Info.plist
       properties:
         CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         LSApplicationCategoryType: public.app-category.education

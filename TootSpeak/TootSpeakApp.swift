@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct NCEFlowApp: App {
+struct TootSpeakApp: App {
     @State private var library: LibraryStore
     @State private var aiSettings: AISettingsStore
     @State private var importer: ImportCoordinator

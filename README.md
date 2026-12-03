@@ -54,7 +54,7 @@ An iOS app for deep English listening practice on material you bring yourself: i
 ```bash
 brew install xcodegen
 xcodegen generate
-open NCEFlow.xcodeproj
+open TootSpeak.xcodeproj
 ```
 
 模拟器可以直接运行。要装到真机，把 `Config/Local.xcconfig.example` 复制为 `Config/Local.xcconfig`（已被 git 忽略），填入你的 Team ID，必要时换一个自己的 Bundle ID。
@@ -71,12 +71,12 @@ lessons/<lessonID>/lesson.json  一课的全部数据（与应用内存储的 Le
 lessons/<lessonID>/audio.<ext>  音频
 ```
 
-导入时保留课程 ID：再次导入同一个课程包会就地更新这些课，学习进度不丢。实现见 `NCEFlow/Services/Import/CoursePack.swift`。
+导入时保留课程 ID：再次导入同一个课程包会就地更新这些课，学习进度不丢。实现见 `TootSpeak/Services/Import/CoursePack.swift`。
 
 ## 目录
 
 ```
-NCEFlow/
+TootSpeak/
   Models/            课程、句子、笔记、学习进度等数据结构
   Services/          课程库、音频引擎、学习记录
   Services/Import/   文件夹扫描与配对、字幕解析、本机对齐、课程包
@@ -90,4 +90,4 @@ Config/              构建配置（签名放在本地的 Local.xcconfig）
 
 本项目以 [MIT 许可证](LICENSE) 发布，允许商业使用、修改和再分发，只需保留版权与许可声明。
 
-离线词典 `NCEFlow/Resources/Lexicon/lexicon.json` 由 [ECDICT](https://github.com/skywind3000/ECDICT) 生成，ECDICT 同样采用 MIT 许可证，原始声明见 [`scripts/licenses/ECDICT-LICENSE.txt`](scripts/licenses/ECDICT-LICENSE.txt)（词典文件内也附带了该声明）。
+离线词典 `TootSpeak/Resources/Lexicon/lexicon.json` 由 [ECDICT](https://github.com/skywind3000/ECDICT) 生成，ECDICT 同样采用 MIT 许可证，原始声明见 [`scripts/licenses/ECDICT-LICENSE.txt`](scripts/licenses/ECDICT-LICENSE.txt)（词典文件内也附带了该声明）。

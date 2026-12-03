@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Build NCEFlow/Resources/Lexicon/lexicon.json: an offline English-Chinese dictionary
+Build TootSpeak/Resources/Lexicon/lexicon.json: an offline English-Chinese dictionary
 for tap-to-lookup on any imported material, extracted from ECDICT
 (https://github.com/skywind3000/ECDICT, MIT License). It keeps every headword that is
 reasonably common (BNC / COCA frequency rank, exam lists, Oxford 3000, Collins stars)
@@ -24,7 +24,7 @@ import re
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_PATH = os.path.join(REPO_ROOT, "NCEFlow/Resources/Lexicon/lexicon.json")
+OUT_PATH = os.path.join(REPO_ROOT, "TootSpeak/Resources/Lexicon/lexicon.json")
 
 MAX_SENSE_LINES = 3
 MAX_RANK = 40000  # BNC / COCA frequency rank cut-off for headwords without other signals
