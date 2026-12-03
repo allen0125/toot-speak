@@ -48,31 +48,13 @@ struct ActivityDashboardView: View {
 
             Spacer()
 
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.25)) {
-                            activity.isPreviewingDemoHeatmap.toggle()
-                        }
-                    } label: {
-                        Text(activity.isPreviewingDemoHeatmap ? "还原真实" : "预览样本")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(activity.isPreviewingDemoHeatmap ? GlassPalette.celadon : .primary)
-                            .padding(.horizontal, 12)
-                            .frame(height: 34)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Capsule())
-
-                    Button(action: onOpenSettings) {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 14, weight: .medium))
-                            .frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                }
+            Button(action: onOpenSettings) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 34, height: 34)
             }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: Circle())
         }
         .padding(.horizontal, 20)
         .padding(.top, 6)
