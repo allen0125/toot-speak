@@ -9,6 +9,9 @@ struct LessonSharingPrompt {
         guard let recipient = ai.resolved?.recipient else { return }
         if let grant = ai.sharingGrant, grant.recipient == recipient {
             onAllow(grant.id)
+        } else if recipient.isOnDevice {
+            // The on-device model sends nothing anywhere: no consent to ask for
+            if let id = ai.allowLessonSharing(with: recipient) { onAllow(id) }
         } else {
             prompt.wrappedValue = Self(recipient: recipient, onAllow: onAllow)
         }
@@ -69,6 +72,13 @@ struct AISettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { load(ai.providerID) }
         .onDisappear { save() }
+        // Apple Intelligence can be switched on or finish downloading while this page is open
+        .task {
+            while !Task.isCancelled {
+                ai.refreshOnDeviceStatus()
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
         .lessonSharingAlert($sharingPrompt, ai: ai)
     }
 
@@ -89,13 +99,13 @@ struct AISettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(preset.name)
                                     .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                                Text(ready ? providerDetail(preset) : (preset.wire == .anthropic ? "Anthropic 接口" : "OpenAI 兼容接口"))
-                                    .font(.system(size: 11, design: ready ? .monospaced : .default))
+                                Text(providerSubtitle(preset, ready: ready))
+                                    .font(.system(size: 11, design: ready && preset.wire != .appleOnDevice ? .monospaced : .default))
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
                             if ready && !selected {
-                                Text("已配置").font(.system(size: 11)).foregroundStyle(.tertiary)
+                                Text(preset.wire == .appleOnDevice ? "可用" : "已配置").font(.system(size: 11)).foregroundStyle(.tertiary)
                             }
                             if selected {
                                 Image(systemName: "checkmark")
@@ -118,7 +128,66 @@ struct AISettingsView: View {
 
     // MARK: - Connection
 
+    @ViewBuilder
     private var connectionCard: some View {
+        if AIProviderPreset.preset(id: editingID).wire == .appleOnDevice {
+            onDeviceCard
+        } else {
+            remoteCard
+        }
+    }
+
+    /// Apple Intelligence: nothing to fill in, only whether the system can run the model here.
+    private var onDeviceCard: some View {
+        let preset = AIProviderPreset.preset(id: editingID)
+        let status = ai.onDeviceStatus
+        return FrostedGlassCard(cornerRadius: 24, padding: 20, frostIntensity: activity.glassFrostIntensity, highlighted: true) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(preset.name)
+                    .font(.system(size: 17, weight: .semibold))
+                Text("用系统内置的 Apple 智能模型在本机生成笔记：不联网、不需要 API Key，课程文本不会离开设备。")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(status == .available ? GlassPalette.celadon : Color.primary.opacity(0.25))
+                        .frame(width: 7, height: 7)
+                    Text(status == .available ? "本机模型可用" : status.title)
+                        .font(.system(size: 14, weight: .medium))
+                }
+                if let detail = status.detail {
+                    Text(detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if status == .available {
+                    Text("本机模型比云端大模型小，笔记会简短一些，音标和语法讲解可能有疏漏；一课分成多段依次生成。")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        GlassActionButton(title: isTesting ? "测试中…" : "测试本机模型", icon: "bolt.horizontal", prominent: true) {
+                            Task { await test() }
+                        }
+                        .disabled(isTesting)
+                        Spacer()
+                    }
+                }
+                if let testResult {
+                    Text(testResult.text)
+                        .font(.system(size: 12))
+                        .foregroundStyle(testResult.ok ? GlassPalette.celadon : GlassPalette.roseQuartz)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var remoteCard: some View {
         let preset = AIProviderPreset.preset(id: editingID)
         return FrostedGlassCard(cornerRadius: 24, padding: 20, frostIntensity: activity.glassFrostIntensity, highlighted: true) {
             VStack(alignment: .leading, spacing: 14) {
@@ -185,7 +254,7 @@ struct AISettingsView: View {
                 if editingID == "custom" {
                     field("接口类型") {
                         Picker("接口类型", selection: $wire) {
-                            ForEach(AIWireProtocol.allCases) { Text($0.title).tag($0) }
+                            ForEach(AIWireProtocol.http) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.menu)
                     }
@@ -280,7 +349,9 @@ struct AISettingsView: View {
                         save()
                         if enabled {
                             guard ai.isConfigured else {
-                                testResult = (false, "请先填写有效的服务地址、模型和所需的 API Key。")
+                                testResult = (false, ai.preset.wire == .appleOnDevice
+                                              ? (ai.onDeviceStatus.detail ?? ai.onDeviceStatus.title)
+                                              : "请先填写有效的服务地址、模型和所需的 API Key。")
                                 return
                             }
                             LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { _ in ai.setAutomaticAnalysis(true) }
@@ -290,20 +361,32 @@ struct AISettingsView: View {
                     }))
                     .font(.system(size: 14, weight: .medium))
                     .tint(GlassPalette.celadon)
-                if let grant = ai.sharingGrant {
+                if let grant = ai.sharingGrant, !grant.recipient.isOnDevice {
                     Text("已允许向 \(grant.recipient.name)（\(grant.recipient.baseURL)）发送要解析的课程标题和全文。")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                     Button("撤回课程文本共享授权", role: .destructive) { ai.revokeLessonSharing() }
                         .font(.system(size: 14))
                 }
-                Divider().opacity(0.18)
-                Stepper(value: $settings.maxConcurrency, in: 1...4) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("并发请求 \(settings.maxConcurrency)").font(.system(size: 14, weight: .medium))
-                        Text("越高越快，但更容易触发服务商限流").font(.system(size: 11)).foregroundStyle(.secondary)
+                // The on-device model runs one request at a time
+                if ai.preset.wire != .appleOnDevice {
+                    Divider().opacity(0.18)
+                    Stepper(value: $settings.maxConcurrency, in: 1...4) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("并发请求 \(settings.maxConcurrency)").font(.system(size: 14, weight: .medium))
+                            Text("越高越快，但更容易触发服务商限流").font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private func providerSubtitle(_ preset: AIProviderPreset, ready: Bool) -> String {
+        switch preset.wire {
+        case .appleOnDevice: return ready ? "本机运行 · 不联网" : ai.onDeviceStatus.title
+        case _ where ready: return providerDetail(preset)
+        case .anthropic: return "Anthropic 接口"
+        case .openAICompatible: return "OpenAI 兼容接口"
         }
     }
 
@@ -381,7 +464,9 @@ struct AISettingsView: View {
         }
         do {
             let reply = try await AIClient(config: config).ping()
-            testResult = (true, "连接正常 · \(config.model) 回复：\(reply.prefix(60))")
+            testResult = (true, config.wire == .appleOnDevice
+                          ? "本机模型运行正常 · 回复：\(reply.prefix(60))"
+                          : "连接正常 · \(config.model) 回复：\(reply.prefix(60))")
         } catch {
             testResult = (false, error.localizedDescription)
         }

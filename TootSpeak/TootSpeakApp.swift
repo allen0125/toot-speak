@@ -7,6 +7,7 @@ struct TootSpeakApp: App {
     @State private var importer: ImportCoordinator
     @State private var activityStore = StudyActivityStore()
     @State private var audioEngine = AudioEngine()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let library = LibraryStore()
@@ -35,6 +36,10 @@ struct TootSpeakApp: App {
                     Task { await importer.importPack(url) }
                 }
                 .preferredColorScheme(activityStore.selectedTheme.preferredColorScheme)
+                // Apple Intelligence may have been switched on, or its model downloaded, while away
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { aiSettings.refreshOnDeviceStatus() }
+                }
         }
     }
 }

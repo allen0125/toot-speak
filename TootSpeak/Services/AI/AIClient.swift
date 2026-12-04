@@ -9,6 +9,7 @@ enum AIError: LocalizedError {
     case refused(String)
     case truncated
     case invalidJSON(String)
+    case onDevice(String)
 
     var errorDescription: String? {
         switch self {
@@ -20,12 +21,14 @@ enum AIError: LocalizedError {
         case .refused(let why): return "AI 拒绝了这次请求\(why.isEmpty ? "" : "（\(why)）")"
         case .truncated: return "AI 输出被截断"
         case .invalidJSON(let why): return "AI 返回的不是合法的 JSON：\(why)"
+        case .onDevice(let why): return why
         }
     }
 }
 
 /// Minimal HTTP client for the two wire formats. No SDKs: Swift has no official Anthropic SDK,
-/// and every other vendor speaks the OpenAI Chat Completions format.
+/// and every other vendor speaks the OpenAI Chat Completions format. Apple's on-device model
+/// goes through the same `complete` call but never touches the network.
 struct AIClient: Sendable {
     let config: ResolvedAIConfig
     var send: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { try await AIClient.session.data(for: $0) }
@@ -49,6 +52,8 @@ struct AIClient: Sendable {
     /// enforced on Anthropic (structured outputs), `json_object` mode on OpenAI-compatible APIs.
     func complete(system: String, user: String, schema: [String: Any]?) async throws -> String {
         switch config.wire {
+        case .appleOnDevice:
+            return try await OnDeviceModel.complete(system: system, user: user, schema: schema)
         case .anthropic:
             return try await anthropicComplete(system: system, user: user, schema: schema)
         case .openAICompatible:
@@ -124,6 +129,7 @@ struct AIClient: Sendable {
     // MARK: - Models & connection test
 
     func listModels() async throws -> [String] {
+        guard config.wire != .appleOnDevice else { return [] }
         let url = config.wire == .anthropic ? try anthropicEndpoint("models?limit=100") : try endpoint("models")
         var request = URLRequest(url: url)
         for (k, v) in (config.wire == .anthropic ? anthropicHeaders : openAIHeaders) {

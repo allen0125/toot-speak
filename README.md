@@ -6,7 +6,7 @@
 
 一款用自己的英语听力材料做「精听精学」的 iOS 应用。导入音频（可带 LRC / 文本字幕），在手机上按五个阶段把一篇材料练透：盲听 → 听写 → 精析 → 背诵 → 转述。
 
-An iOS app for deep English listening practice on material you bring yourself: import audio (with or without a transcript), let the phone re-time every sentence on device, have your own AI provider write study notes, and work through a five-stage loop — blind listening, dictation, close reading, recitation and retelling.
+An iOS app for deep English listening practice on material you bring yourself: import audio (with or without a transcript), let the phone re-time every sentence on device, have Apple Intelligence on the device or your own AI provider write study notes, and work through a five-stage loop — blind listening, dictation, close reading, recitation and retelling.
 
 应用不内置任何课程内容。你导入的音频和文本需要你有权使用。
 
@@ -43,6 +43,7 @@ An iOS app for deep English listening practice on material you bring yourself: i
   5. 转述：按复述线索用自己的话复述，检测是否照抄原句。
 - **导入**：选一个文件夹，其中每个装有音频的文件夹成为一个合集（例如「第二册」「第三册」）；音频与同名或同编号的 LRC / TXT 自动配对，也支持 `mp3/` + `lrc/` 分开存放、一课一个文件夹等常见目录结构。课名和合集名导入前可改。
 - **本机对齐**：用系统离线语音识别逐句重新校准时间轴，修正 LRC 的时间偏差；没有字幕的音频会自动生成文本。音频不会离开设备。
+- **AI 解析（本机）**：支持 Apple 智能的设备可直接用系统内置的本机模型生成笔记，不联网、不需要 API Key（中国大陆需 iOS 27.3 或更高版本）。本机模型较小，长课文分段处理，笔记比云端模型简短。
 - **AI 解析（自带服务）**：Claude、OpenAI、Gemini、Grok、DeepSeek、Kimi、GLM / Z.ai、通义千问、豆包 / BytePlus、OpenRouter、硅基流动、Ollama / LM Studio，或任何 OpenAI / Anthropic 兼容的自定义地址；有中国大陆与海外两套平台的服务商可切换区域。只发送课文文本，API Key 存在系统钥匙串。
 - **课程包（`.tootpack`）**：把一个合集连同时间轴、精析笔记和音频导出成一个文件，用隔空投送或「文件」分享，在另一台设备上直接导入。
 - **学习记录**：每日专注时长、连续天数、16 周热力图和生词本。

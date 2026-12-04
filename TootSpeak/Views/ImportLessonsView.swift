@@ -362,7 +362,7 @@ struct ImportLessonsView: View {
                 .disabled(!ai.isConfigured)
                 .tint(GlassPalette.celadon)
 
-                Text("时间轴在本机用语音识别校准，音频不会上传；AI 解析只发送课文文本。处理按顺序排队，关掉 App 后再打开会接着做。")
+                Text("时间轴在本机用语音识别校准，音频不会上传；\(ai.preset.wire == .appleOnDevice ? "AI 解析也在本机完成" : "AI 解析只发送课文文本")。处理按顺序排队，关掉 App 后再打开会接着做。")
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

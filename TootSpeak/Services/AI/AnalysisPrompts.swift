@@ -86,9 +86,10 @@ enum AnalysisPrompts {
         """
     }
 
-    static func notesUser(allLines: [LessonSentence], targetIDs: [String]) -> String {
-        "全文（供理解上下文，每行：id | 原文）：\n"
-            + allLines.map { "\($0.id) | \($0.text)" }.joined(separator: "\n")
+    /// `context` is the whole lesson, or the lines around the targets when the model's window is small.
+    static func notesUser(context: [LessonSentence], isExcerpt: Bool, targetIDs: [String]) -> String {
+        (isExcerpt ? "课文节选" : "全文") + "（供理解上下文，每行：id | 原文）：\n"
+            + context.map { "\($0.id) | \($0.text)" }.joined(separator: "\n")
             + "\n\n请为以下 \(targetIDs.count) 行写笔记：\n" + targetIDs.joined(separator: "\n")
     }
 
