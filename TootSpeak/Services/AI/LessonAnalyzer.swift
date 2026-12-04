@@ -4,7 +4,27 @@ import Foundation
 /// 1. overview — Chinese title, level, preamble lines, guiding question, text fixes, collocations, retelling cues
 /// 2. per-line notes in chunks (in parallel) — translation, structure, usage points, connected speech
 enum LessonAnalyzer {
-    static let chunkSize = 10
+    /// How much one request carries. Cloud models read the whole lesson with every chunk; Apple's
+    /// on-device model has one 4,096-token window for instructions, prompt and reply together.
+    struct Budget: Sendable {
+        var chunkSize = 10
+        /// Lines of context either side of a chunk; nil sends the whole lesson
+        var contextRadius: Int?
+        /// Characters of lesson text the overview reads; nil reads it all
+        var overviewCharacters: Int?
+        var maxConcurrency = Int.max
+        /// Leave a line the model declines without notes instead of failing the lesson
+        /// (the on-device model's safety rules can stop at a single line of a story)
+        var dropsRefusedLines = false
+
+        static let cloud = Budget()
+        static let onDevice = Budget(chunkSize: 3, contextRadius: 4, overviewCharacters: 5000, maxConcurrency: 1, dropsRefusedLines: true)
+
+        static func `for`(_ wire: AIWireProtocol) -> Budget {
+            wire == .appleOnDevice ? .onDevice : .cloud
+        }
+    }
+
     private static let speechLabels: Set<String> = ["连读", "失爆", "弱读", "重音", "语调", "发音", "省音", "同化", "停顿"]
     private static let categories: Set<String> = ["短语动词", "固定表达", "动名搭配", "介词短语", "句型"]
 
@@ -37,13 +57,14 @@ enum LessonAnalyzer {
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> Lesson {
         var lesson = input
+        let budget = Budget.for(client.config.wire)
+        let chunkSize = budget.chunkSize
         let estimatedChunks = max(1, Int(ceil(Double(lesson.sentences.count) / Double(chunkSize))))
         progress(0, estimatedChunks + 1)
 
         // Pass 1
-        let overview: Overview = try await requestJSON(client: client, system: AnalysisPrompts.overviewSystem,
-                                                       user: AnalysisPrompts.overviewUser(title: lesson.title, lines: lesson.sentences),
-                                                       schema: AnalysisPrompts.overviewSchema)
+        let overview = try await requestOverview(title: lesson.title, lines: overviewLines(lesson.sentences, budget: budget),
+                                                 client: client, budget: budget)
         let fixes = applyOverview(overview, to: &lesson)
         let level = levelOverride.flatMap { (1...4).contains($0) ? $0 : nil } ?? min(4, max(1, overview.level ?? 2))
 
@@ -64,10 +85,10 @@ enum LessonAnalyzer {
                 let chunk = chunks[next]
                 next += 1
                 group.addTask {
-                    try await notesFor(chunk: chunk, allLines: allLines, system: system, client: client)
+                    try await notesFor(chunk: chunk, allLines: allLines, system: system, client: client, budget: budget)
                 }
             }
-            for _ in 0..<max(1, min(concurrency, chunks.count)) { launch() }
+            for _ in 0..<max(1, min(concurrency, budget.maxConcurrency, chunks.count)) { launch() }
             while let result = try await group.next() {
                 notes.merge(result) { a, _ in a }
                 finished += 1
@@ -85,6 +106,30 @@ enum LessonAnalyzer {
         lesson.nativeWPM = LessonHeuristics.nativeWPM(for: lesson)
         lesson.analysis = AnalysisInfo(provider: client.config.providerName, model: client.config.model, level: level, textFixes: fixes)
         return lesson
+    }
+
+    // MARK: - Pass 1
+
+    /// The lines the overview reads: all of them, or as many from the start as the budget allows.
+    private static func overviewLines(_ lines: [LessonSentence], budget: Budget) -> [LessonSentence] {
+        guard let cap = budget.overviewCharacters else { return lines }
+        var used = 0
+        let fitting = lines.prefix { line in
+            used += line.text.count + line.id.count + 4
+            return used <= cap
+        }
+        return fitting.isEmpty ? Array(lines.prefix(1)) : Array(fitting)
+    }
+
+    private static func requestOverview(title: String, lines: [LessonSentence], client: AIClient, budget: Budget) async throws -> Overview {
+        do {
+            return try await requestJSON(client: client, system: AnalysisPrompts.overviewSystem,
+                                         user: AnalysisPrompts.overviewUser(title: title, lines: lines),
+                                         schema: AnalysisPrompts.overviewSchema)
+        } catch AIError.truncated where budget.overviewCharacters != nil && lines.count >= 8 {
+            // The on-device window ran out: base the overview on the first half of the lesson
+            return try await requestOverview(title: title, lines: Array(lines.prefix(lines.count / 2)), client: client, budget: budget)
+        }
     }
 
     // MARK: - Pass 1 application
@@ -137,19 +182,29 @@ enum LessonAnalyzer {
 
     // MARK: - Pass 2
 
-    private static func notesFor(chunk: [LessonSentence], allLines: [LessonSentence], system: String, client: AIClient) async throws -> [String: SentenceNotes] {
+    private static func notesFor(chunk: [LessonSentence], allLines: [LessonSentence], system: String,
+                                 client: AIClient, budget: Budget) async throws -> [String: SentenceNotes] {
         let ids = chunk.map(\.id)
+        let context = contextLines(for: chunk, in: allLines, radius: budget.contextRadius)
+        func user(_ targets: [String]) -> String {
+            AnalysisPrompts.notesUser(context: context, isExcerpt: context.count < allLines.count, targetIDs: targets)
+        }
+        func split() async throws -> [String: SentenceNotes] {
+            let half = chunk.count / 2
+            let a = try await notesFor(chunk: Array(chunk[..<half]), allLines: allLines, system: system, client: client, budget: budget)
+            let b = try await notesFor(chunk: Array(chunk[half...]), allLines: allLines, system: system, client: client, budget: budget)
+            return a.merging(b) { x, _ in x }
+        }
         let reply: NotesReply
         do {
-            reply = try await requestJSON(client: client, system: system,
-                                          user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: ids),
-                                          schema: AnalysisPrompts.notesSchema)
+            reply = try await requestJSON(client: client, system: system, user: user(ids), schema: AnalysisPrompts.notesSchema)
         } catch AIError.truncated where chunk.count > 1 {
-            // Output limit hit: split the chunk and try again
-            let half = chunk.count / 2
-            let a = try await notesFor(chunk: Array(chunk[..<half]), allLines: allLines, system: system, client: client)
-            let b = try await notesFor(chunk: Array(chunk[half...]), allLines: allLines, system: system, client: client)
-            return a.merging(b) { x, _ in x }
+            // Output limit (or the on-device context window) hit: split the chunk and try again
+            return try await split()
+        } catch AIError.refused(_) where budget.dropsRefusedLines {
+            // Narrow down to the line the model declines and leave only that one without notes
+            guard chunk.count > 1 else { return [:] }
+            return try await split()
         }
         var out: [String: SentenceNotes] = [:]
         let wanted = Set(ids)
@@ -159,8 +214,7 @@ enum LessonAnalyzer {
         // One retry for lines the model skipped
         let missing = chunk.filter { out[$0.id] == nil }
         if !missing.isEmpty && missing.count < chunk.count {
-            if let retry: NotesReply = try? await requestJSON(client: client, system: system,
-                                                              user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: missing.map(\.id)),
+            if let retry: NotesReply = try? await requestJSON(client: client, system: system, user: user(missing.map(\.id)),
                                                               schema: AnalysisPrompts.notesSchema) {
                 for raw in retry.sentences where wanted.contains(raw.id) && out[raw.id] == nil {
                     out[raw.id] = sanitize(raw)
@@ -168,6 +222,14 @@ enum LessonAnalyzer {
             }
         }
         return out
+    }
+
+    /// The chunk plus `radius` lines either side, or the whole lesson when there is no radius.
+    private static func contextLines(for chunk: [LessonSentence], in all: [LessonSentence], radius: Int?) -> [LessonSentence] {
+        guard let radius, let firstID = chunk.first?.id, let lastID = chunk.last?.id,
+              let first = all.firstIndex(where: { $0.id == firstID }),
+              let last = all.firstIndex(where: { $0.id == lastID }) else { return all }
+        return Array(all[max(0, first - radius)...min(all.count - 1, last + radius)])
     }
 
     private static func sanitize(_ raw: RawNote) -> SentenceNotes {

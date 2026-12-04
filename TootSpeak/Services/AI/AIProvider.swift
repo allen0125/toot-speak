@@ -4,9 +4,14 @@ import Security
 
 /// Wire format spoken by a provider. Almost every vendor offers an OpenAI-compatible
 /// Chat Completions endpoint; Claude is called through Anthropic's native Messages API.
+/// `appleOnDevice` is Apple Intelligence's on-device model: no network, no key, no base URL.
 enum AIWireProtocol: String, Codable, CaseIterable, Identifiable, Sendable {
     case openAICompatible
     case anthropic
+    case appleOnDevice
+
+    /// What a custom base URL can speak
+    static let http: [AIWireProtocol] = [.openAICompatible, .anthropic]
 
     var id: String { rawValue }
 
@@ -14,6 +19,7 @@ enum AIWireProtocol: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .openAICompatible: return "OpenAI 兼容（/chat/completions）"
         case .anthropic: return "Anthropic（/v1/messages）"
+        case .appleOnDevice: return "Apple 本机模型"
         }
     }
 }
@@ -68,6 +74,8 @@ struct AIProviderPreset: Identifiable, Hashable, Sendable {
 
     /// Base URLs as documented by each vendor (checked 2026-11).
     static let all: [AIProviderPreset] = [
+        AIProviderPreset(id: "apple", name: "Apple 智能（本机）", wire: .appleOnDevice, defaultModel: OnDeviceModel.modelName,
+                         keyRequired: false, note: "系统内置的本机模型：不联网、不需要 API Key，课程文本不离开设备"),
         AIProviderPreset(id: "anthropic", name: "Claude", wire: .anthropic, baseURL: "https://api.anthropic.com",
                          defaultModel: "claude-opus-5-5", keyRequired: true, note: "在 platform.claude.com 创建 API Key"),
         AIProviderPreset(id: "openai", name: "OpenAI", wire: .openAICompatible, baseURL: "https://api.openai.com/v1",
@@ -146,6 +154,8 @@ struct AIRecipient: Codable, Equatable, Sendable {
     let baseURL: String
 
     var name: String { AIProviderPreset.preset(id: providerID).name }
+    /// Nothing is sent anywhere, so no consent prompt is needed
+    var isOnDevice: Bool { AIProviderPreset.preset(id: providerID).wire == .appleOnDevice }
 }
 
 struct LessonSharingGrant: Codable {
@@ -190,11 +200,24 @@ final class AISettingsStore {
     }
     /// Bumped when a key changes so views that show "configured" refresh
     private(set) var keyRevision = 0
+    /// Apple Intelligence's on-device model; the system can change it at any time (model download,
+    /// the Apple Intelligence switch), so it is re-read when the app becomes active and in Settings.
+    private(set) var onDeviceStatus: OnDeviceModel.Status = OnDeviceModel.status
     /// Set when the Keychain refused to store a key
     private(set) var keychainError: String?
 
     init() {
-        providerID = defaults.string(forKey: providerKey) ?? "anthropic"
+        if let saved = defaults.string(forKey: providerKey) {
+            providerID = saved
+        } else if !(KeychainStore.read(account: "anthropic") ?? "").isEmpty {
+            // Earlier releases started on Claude without saving that choice: keep a Claude that has a key
+            providerID = "anthropic"
+            defaults.set("anthropic", forKey: providerKey)
+        } else {
+            // Nothing chosen yet. Left unsaved, so the default follows the device (for example after a
+            // mainland-China device updates to iOS 27.3) until the learner picks a provider.
+            providerID = Self.initialProviderID(onDevice: OnDeviceModel.status)
+        }
         if let data = defaults.data(forKey: configsKey),
            let decoded = try? JSONDecoder().decode([String: AIProviderConfig].self, from: data) {
             configs = Self.migrated(decoded)
@@ -208,6 +231,15 @@ final class AISettingsStore {
         if let grant = sharingGrant,
            grant.recipient != AIRecipient(providerID: providerID, baseURL: config(for: providerID).baseURL) {
             revokeLessonSharing()
+        }
+    }
+
+    /// A device that supports Apple Intelligence starts on its on-device model, even while Apple
+    /// Intelligence is off or the model is still downloading: Settings then says what to do.
+    static func initialProviderID(onDevice status: OnDeviceModel.Status) -> String {
+        switch status {
+        case .available, .appleIntelligenceNotEnabled, .modelNotReady: return "apple"
+        case .deviceNotEligible, .unavailable: return "anthropic"
         }
     }
 
@@ -247,6 +279,11 @@ final class AISettingsStore {
     }
 
     var preset: AIProviderPreset { AIProviderPreset.preset(id: providerID) }
+
+    func refreshOnDeviceStatus() {
+        let status = OnDeviceModel.status
+        if status != onDeviceStatus { onDeviceStatus = status }
+    }
 
     /// Settings saved by earlier versions still holding a default that is no longer documented.
     /// Only untouched defaults change; anything the learner typed in is kept.
@@ -305,6 +342,11 @@ final class AISettingsStore {
 
     func resolve(id: String) -> ResolvedAIConfig? {
         let preset = AIProviderPreset.preset(id: id)
+        if preset.wire == .appleOnDevice {
+            guard onDeviceStatus == .available else { return nil }
+            return ResolvedAIConfig(providerID: id, providerName: preset.name, wire: .appleOnDevice, baseURL: "",
+                                    model: OnDeviceModel.modelName, apiKey: "", jsonMode: false)
+        }
         let cfg = config(for: id)
         let key = apiKey(for: id)
         let base = cfg.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -320,6 +362,9 @@ final class AISettingsStore {
     var isConfigured: Bool { resolved != nil }
 
     var summary: String {
+        if preset.wire == .appleOnDevice {
+            return onDeviceStatus == .available ? preset.name : "\(preset.name) · \(onDeviceStatus.title)"
+        }
         guard let r = resolved else { return "未配置" }
         return "\(r.providerName) · \(r.model)"
     }
