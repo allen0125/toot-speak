@@ -207,7 +207,17 @@ final class AISettingsStore {
     private(set) var keychainError: String?
 
     init() {
-        providerID = defaults.string(forKey: providerKey) ?? "anthropic"
+        if let saved = defaults.string(forKey: providerKey) {
+            providerID = saved
+        } else if !(KeychainStore.read(account: "anthropic") ?? "").isEmpty {
+            // Earlier releases started on Claude without saving that choice: keep a Claude that has a key
+            providerID = "anthropic"
+            defaults.set("anthropic", forKey: providerKey)
+        } else {
+            // Nothing chosen yet. Left unsaved, so the default follows the device (for example after a
+            // mainland-China device updates to iOS 27.3) until the learner picks a provider.
+            providerID = Self.initialProviderID(onDevice: OnDeviceModel.status)
+        }
         if let data = defaults.data(forKey: configsKey),
            let decoded = try? JSONDecoder().decode([String: AIProviderConfig].self, from: data) {
             configs = Self.migrated(decoded)
@@ -221,6 +231,15 @@ final class AISettingsStore {
         if let grant = sharingGrant,
            grant.recipient != AIRecipient(providerID: providerID, baseURL: config(for: providerID).baseURL) {
             revokeLessonSharing()
+        }
+    }
+
+    /// A device that supports Apple Intelligence starts on its on-device model, even while Apple
+    /// Intelligence is off or the model is still downloading: Settings then says what to do.
+    static func initialProviderID(onDevice status: OnDeviceModel.Status) -> String {
+        switch status {
+        case .available, .appleIntelligenceNotEnabled, .modelNotReady: return "apple"
+        case .deviceNotEligible, .unavailable: return "anthropic"
         }
     }
 
