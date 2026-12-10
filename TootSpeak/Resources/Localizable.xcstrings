@@ -51,6 +51,34 @@
     "%lld words" : {
       "shouldTranslate" : false
     },
+    "%lld 人正在通过链接导入" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld person is importing through the link"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld people are importing through the link"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 人正在通过链接导入"
+          }
+        }
+      }
+    },
     "%lld 分钟 · 听写 %lld 句 · 背诵 %lld 次" : {
       "localizations" : {
         "en" : {
@@ -629,6 +657,22 @@
         }
       }
     },
+    "iCloud 储存空间已满" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud storage is full"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 储存空间已满"
+          }
+        }
+      }
+    },
     "iCloud 储存空间已满，新的更改暂未上传" : {
       "localizations" : {
         "en" : {
@@ -673,6 +717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 暂时不可用，请在系统设置中确认 Apple 账户"
+          }
+        }
+      }
+    },
+    "iCloud 链接分享" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share via iCloud Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 链接分享"
           }
         }
       }
@@ -739,6 +799,34 @@
     },
     "“%@”" : {
       "shouldTranslate" : false
+    },
+    "。另有 %lld 课的音频还没上传完，稍后再打开链接即可补上" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : ". The audio of %lld more lesson is still uploading: open the link again later to add it"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : ". The audio of %lld more lessons is still uploading: open the link again later to add them"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "。另有 %lld 课的音频还没上传完，稍后再打开链接即可补上"
+          }
+        }
+      }
     },
     "「%@」导入失败：%@" : {
       "localizations" : {
@@ -1044,6 +1132,38 @@
         }
       }
     },
+    "停止分享" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Sharing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止分享"
+          }
+        }
+      }
+    },
+    "停止分享？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Sharing?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止分享？"
+          }
+        }
+      }
+    },
     "允许发送" : {
       "localizations" : {
         "en" : {
@@ -1228,6 +1348,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "凭听觉输入听到的英文原句…"
+          }
+        }
+      }
+    },
+    "分享已停止或链接已重置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharing has stopped or the link was reset"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享已停止或链接已重置"
+          }
+        }
+      }
+    },
+    "分享的合集" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared Collection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享的合集"
+          }
+        }
+      }
+    },
+    "分享的合集里还没有可导入的课程" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared collection has no lessons to import yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享的合集里还没有可导入的课程"
           }
         }
       }
@@ -1532,6 +1700,22 @@
         }
       }
     },
+    "发送链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送链接"
+          }
+        }
+      }
+    },
     "发音" : {
       "localizations" : {
         "en" : {
@@ -1592,6 +1776,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合集名称"
+          }
+        }
+      }
+    },
+    "合集还没有上传到 iCloud，请联网后稍后再试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This collection is not in iCloud yet. Connect to the internet and try again shortly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合集还没有上传到 iCloud，请联网后稍后再试"
           }
         }
       }
@@ -2156,6 +2356,22 @@
         }
       }
     },
+    "对方需要安装 Toot Speak 并登录 iCloud。课程留在你的 iCloud 中，对方导入一份副本后会自动退出分享，名额随即释放；同一时间最多约 100 人。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipients need Toot Speak and an iCloud account. The lessons stay in your iCloud; each recipient imports a copy and then leaves the share, freeing their place. About 100 people can use the link at the same time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对方需要安装 Toot Speak 并登录 iCloud。课程留在你的 iCloud 中，对方导入一份副本后会自动退出分享，名额随即释放；同一时间最多约 100 人。"
+          }
+        }
+      }
+    },
     "对齐" : {
       "localizations" : {
         "en" : {
@@ -2264,6 +2480,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导入后自动解析"
+          }
+        }
+      }
+    },
+    "导入完成后会自动退出分享，不占用分享者的名额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once imported, you leave the share automatically, freeing your place."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入完成后会自动退出分享，不占用分享者的名额。"
           }
         }
       }
@@ -2428,6 +2660,22 @@
         }
       }
     },
+    "已取消导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import cancelled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消导入"
+          }
+        }
+      }
+    },
     "已同步" : {
       "localizations" : {
         "en" : {
@@ -2504,6 +2752,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已导入「%@」："
+          }
+        }
+      }
+    },
+    "已拷贝" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝"
           }
         }
       }
@@ -2728,6 +2992,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抛开原文原句，依据核心语义锚点用自己的词汇句式完成复述输出，真正将输入内化为主动语言能力。"
+          }
+        }
+      }
+    },
+    "拷贝链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝链接"
           }
         }
       }
@@ -3060,6 +3340,22 @@
         }
       }
     },
+    "无法加入这个分享：%@。链接名额可能已满，可以请分享者重置链接。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not join this share: %@. The link may be full; ask the sender to reset it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加入这个分享：%@。链接名额可能已满，可以请分享者重置链接。"
+          }
+        }
+      }
+    },
     "无法确认 iCloud 账户状态" : {
       "localizations" : {
         "en" : {
@@ -3088,6 +3384,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法转换音频格式"
+          }
+        }
+      }
+    },
+    "旧链接会失效，正在导入的人会中断。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old link stops working, and anyone importing now is interrupted."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧链接会失效，正在导入的人会中断。"
           }
         }
       }
@@ -3420,6 +3732,22 @@
         }
       }
     },
+    "来自 iCloud 链接的合集" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection from an iCloud Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 iCloud 链接的合集"
+          }
+        }
+      }
+    },
     "松烟墨玉" : {
       "localizations" : {
         "en" : {
@@ -3580,6 +3908,38 @@
         }
       }
     },
+    "正在下载 %lld/%lld 课" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading %lld/%lld lessons"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载 %lld/%lld 课"
+          }
+        }
+      }
+    },
+    "正在停止分享…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping sharing…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止分享…"
+          }
+        }
+      }
+    },
     "正在准备英语语音模型…" : {
       "localizations" : {
         "en" : {
@@ -3592,6 +3952,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在准备英语语音模型…"
+          }
+        }
+      }
+    },
+    "正在准备链接…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing the link…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备链接…"
+          }
+        }
+      }
+    },
+    "正在加入分享…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joining the share…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入分享…"
           }
         }
       }
@@ -3660,6 +4052,22 @@
         }
       }
     },
+    "正在生成新链接…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating a new link…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成新链接…"
+          }
+        }
+      }
+    },
     "正在识别语音并对齐字幕…" : {
       "localizations" : {
         "en" : {
@@ -3704,6 +4112,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取文件夹…"
+          }
+        }
+      }
+    },
+    "正在读取课程列表…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the lessons…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取课程列表…"
           }
         }
       }
@@ -4060,6 +4484,22 @@
         }
       }
     },
+    "用 Toot Speak 打开这个链接导入「%@」" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this link with Toot Speak to import “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Toot Speak 打开这个链接导入「%@」"
+          }
+        }
+      }
+    },
     "用你设置的 AI 生成译文、结构、用法与英音朗读提示" : {
       "localizations" : {
         "en" : {
@@ -4376,6 +4816,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网络不可用，恢复后会继续同步"
+          }
+        }
+      }
+    },
+    "网络不可用，请联网后再试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network connection. Connect and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络不可用，请联网后再试"
           }
         }
       }
@@ -4728,6 +5184,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "译"
+          }
+        }
+      }
+    },
+    "请先在系统设置中登录 iCloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to iCloud in Settings first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在系统设置中登录 iCloud"
+          }
+        }
+      }
+    },
+    "请先在设置中打开 iCloud 同步：链接分享的是已同步到 iCloud 的课程" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on iCloud Sync in Settings first: links share the lessons synced to iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在设置中打开 iCloud 同步：链接分享的是已同步到 iCloud 的课程"
           }
         }
       }
@@ -5148,6 +5636,34 @@
         }
       }
     },
+    "还有 %lld 项正在上传到 iCloud，上传完成前对方只能导入已上传的课程" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item is still uploading to iCloud. Until it finishes, recipients can import only the lessons already uploaded."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items are still uploading to iCloud. Until they finish, recipients can import only the lessons already uploaded."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 项正在上传到 iCloud，上传完成前对方只能导入已上传的课程"
+          }
+        }
+      }
+    },
     "还没有配置 AI 服务，可稍后在课程上长按解析" : {
       "localizations" : {
         "en" : {
@@ -5212,6 +5728,22 @@
         }
       }
     },
+    "这个合集还在等待从 iCloud 同步，暂时不能分享" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This collection is still waiting to sync from iCloud and cannot be shared yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个合集还在等待从 iCloud 同步，暂时不能分享"
+          }
+        }
+      }
+    },
     "这个合集还没有课程，点右上角 + 导入" : {
       "localizations" : {
         "en" : {
@@ -5256,6 +5788,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个版本没有开通 iCloud 容器"
+          }
+        }
+      }
+    },
+    "这个版本没有开通 iCloud，无法使用 iCloud 链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version has no iCloud access, so iCloud links cannot be used"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个版本没有开通 iCloud，无法使用 iCloud 链接"
+          }
+        }
+      }
+    },
+    "这个链接不是 Toot Speak 的课程分享" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link is not a Toot Speak course share"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个链接不是 Toot Speak 的课程分享"
+          }
+        }
+      }
+    },
+    "这是你自己分享的合集，它已经在你的课程库里了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You shared this collection yourself; it is already in your library"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是你自己分享的合集，它已经在你的课程库里了"
           }
         }
       }
@@ -5500,6 +6080,22 @@
         }
       }
     },
+    "通过 iCloud 链接分享" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share via iCloud Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 iCloud 链接分享"
+          }
+        }
+      }
+    },
     "遮蔽自测" : {
       "localizations" : {
         "en" : {
@@ -5644,6 +6240,38 @@
         }
       }
     },
+    "重置链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置链接"
+          }
+        }
+      }
+    },
+    "重置链接？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset the Link?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置链接？"
+          }
+        }
+      }
+    },
     "重试" : {
       "localizations" : {
         "en" : {
@@ -5656,6 +6284,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "链接会失效，已经导入的人仍保留自己的副本。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link stops working. People who already imported keep their copies."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接会失效，已经导入的人仍保留自己的副本。"
+          }
+        }
+      }
+    },
+    "链接里没有可导入的合集" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link has no collection to import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接里没有可导入的合集"
           }
         }
       }

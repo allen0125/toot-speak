@@ -46,6 +46,8 @@ targets:
         UILaunchScreen:
           UIColorName: ""
           UIImageName: ""
+        # iCloud share links of shared collections open the app (CourseShareCenter)
+        CKSharingSupported: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

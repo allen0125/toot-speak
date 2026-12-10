@@ -298,45 +298,56 @@ struct GlassActionButton: View {
     var icon: String? = nil
     var tint: Color = GlassPalette.celadon
     var prominent: Bool = true
-    @Environment(\.colorScheme) private var colorScheme
     let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            GlassCapsuleLabel(title: title, icon: icon, prominent: prominent)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The look of `GlassActionButton`, for controls that bring their own action (`ShareLink`, `Menu`).
+struct GlassCapsuleLabel: View {
+    let title: LocalizedStringKey
+    var icon: String? = nil
+    var prominent: Bool = true
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let isLight = (colorScheme == .light)
 
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
+        HStack(spacing: 6) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .foregroundStyle(
-                prominent
-                    ? (isLight ? Color.white : Color(red: 0.04, green: 0.05, blue: 0.08))
-                    : Color.primary.opacity(0.90)
-            )
-            .padding(.horizontal, 18)
-            .padding(.vertical, 11)
-            .background {
-                if prominent {
-                    Capsule(style: .continuous)
-                        .fill(isLight ? Color(red: 0.08, green: 0.10, blue: 0.15) : Color.white.opacity(0.92))
-                } else {
-                    Capsule(style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            Capsule(style: .continuous)
-                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75)
-                        }
-                }
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .lineLimit(1)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .foregroundStyle(
+            prominent
+                ? (isLight ? Color.white : Color(red: 0.04, green: 0.05, blue: 0.08))
+                : Color.primary.opacity(0.90)
+        )
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+        .background {
+            if prominent {
+                Capsule(style: .continuous)
+                    .fill(isLight ? Color(red: 0.08, green: 0.10, blue: 0.15) : Color.white.opacity(0.92))
+            } else {
+                Capsule(style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75)
+                    }
             }
         }
-        .buttonStyle(.plain)
     }
 }
 
