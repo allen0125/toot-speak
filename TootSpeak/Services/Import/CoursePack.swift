@@ -56,9 +56,9 @@ enum CoursePack {
 
         var errorDescription: String? {
             switch self {
-            case .notAPack: return "这不是 Toot Speak 课程包"
-            case .newerVersion(let v): return "课程包版本 \(v) 比当前 App 新，请先更新 App"
-            case .damaged(let why): return "课程包已损坏：\(why)"
+            case .notAPack: return String(localized: "这不是 Toot Speak 课程包")
+            case .newerVersion(let v): return String(localized: "课程包版本 \(v) 比当前 App 新，请先更新 App")
+            case .damaged(let why): return String(localized: "课程包已损坏：\(why)")
             }
         }
     }
@@ -73,7 +73,7 @@ enum CoursePack {
             try writer.add(path: "manifest.json", data: try encoder.encode(manifest))
             for source in lessons {
                 guard isSafeComponent(source.lessonID), isAudioName(source.audioFilename) else {
-                    throw PackError.damaged("课程 \(source.lessonID) 的文件名不合规")
+                    throw PackError.damaged(String(localized: "课程 \(source.lessonID) 的文件名不合规"))
                 }
                 try writer.add(path: "lessons/\(source.lessonID)/lesson.json", data: source.json)
                 try writer.add(path: "lessons/\(source.lessonID)/\(source.audioFilename)", file: source.audioURL)
@@ -104,21 +104,21 @@ enum CoursePack {
         for id in manifest.lessons where isSafeComponent(id) && seen.insert(id).inserted {
             let folder = directory.appendingPathComponent("lessons/\(id)", isDirectory: true)
             guard let json = try? Data(contentsOf: folder.appendingPathComponent("lesson.json")) else {
-                throw PackError.damaged("缺少课程 \(id)")
+                throw PackError.damaged(String(localized: "缺少课程 \(id)"))
             }
             let lesson: Lesson
             do {
                 lesson = try JSONDecoder().decode(Lesson.self, from: json)
             } catch {
-                throw PackError.damaged("课程 \(id) 无法读取（\(error.localizedDescription)）")
+                throw PackError.damaged(String(localized: "课程 \(id) 无法读取（\(error.localizedDescription)）"))
             }
             let audio = folder.appendingPathComponent(lesson.audioFilename)
             guard lesson.id == id, isAudioName(lesson.audioFilename), FileManager.default.fileExists(atPath: audio.path) else {
-                throw PackError.damaged("课程 \(id) 缺少音频")
+                throw PackError.damaged(String(localized: "课程 \(id) 缺少音频"))
             }
             entries.append(Entry(lesson: lesson, audioURL: audio))
         }
-        guard !entries.isEmpty else { throw PackError.damaged("没有课程") }
+        guard !entries.isEmpty else { throw PackError.damaged(String(localized: "没有课程")) }
         return Contents(manifest: manifest, entries: entries)
     }
 
@@ -170,7 +170,7 @@ struct TarWriter {
             try handle.write(contentsOf: chunk)
             written += chunk.count
         }
-        guard written == size else { throw CoursePack.PackError.damaged("\(file.lastPathComponent) 在打包时发生了变化") }
+        guard written == size else { throw CoursePack.PackError.damaged(String(localized: "\(file.lastPathComponent) 在打包时发生了变化")) }
         try pad(size)
     }
 
@@ -195,7 +195,7 @@ struct TarWriter {
         if bytes.count > 100 {
             // ustar splits long paths at a "/" into prefix (155) + name (100)
             guard let cut = bytes.indices.reversed().first(where: { bytes[$0] == UInt8(ascii: "/") && $0 <= 155 && bytes.count - $0 - 1 <= 100 }) else {
-                throw CoursePack.PackError.damaged("路径过长：\(path)")
+                throw CoursePack.PackError.damaged(String(localized: "路径过长：\(path)"))
             }
             prefix = Array(bytes[..<cut])
             name = Array(bytes[(cut + 1)...])
@@ -231,12 +231,12 @@ enum TarReader {
         var paxPath: String?
         while true {
             guard let block = try handle.read(upToCount: 512), block.count == 512 else {
-                throw CoursePack.PackError.damaged("文件不完整")
+                throw CoursePack.PackError.damaged(String(localized: "文件不完整"))
             }
             let h = [UInt8](block)
             if h.allSatisfy({ $0 == 0 }) { break }
             guard checksumMatches(h) else { throw CoursePack.PackError.notAPack }
-            guard let size = octal(h[124..<136]) else { throw CoursePack.PackError.damaged("条目大小无效") }
+            guard let size = octal(h[124..<136]) else { throw CoursePack.PackError.damaged(String(localized: "条目大小无效")) }
             let type = h[156]
             let name = cString(h[0..<100])
             let prefix = cString(h[345..<500])
@@ -258,7 +258,7 @@ enum TarReader {
                     while remaining > 0 {
                         guard let chunk = try handle.read(upToCount: min(remaining, 1 << 20)), !chunk.isEmpty else {
                             try? out.close()
-                            throw CoursePack.PackError.damaged("文件不完整")
+                            throw CoursePack.PackError.damaged(String(localized: "文件不完整"))
                         }
                         try out.write(contentsOf: chunk)
                         remaining -= chunk.count

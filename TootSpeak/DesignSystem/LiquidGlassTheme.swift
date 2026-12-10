@@ -13,19 +13,19 @@ enum AppAtmosphereTheme: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .obsidianAurora: return "曜石微光"
-        case .midnightSapphire: return "深海静夜"
-        case .celadonMist: return "松烟墨玉"
-        case .pearlAlabaster: return "晨雾宣纸"
+        case .obsidianAurora: return String(localized: "曜石微光")
+        case .midnightSapphire: return String(localized: "深海静夜")
+        case .celadonMist: return String(localized: "松烟墨玉")
+        case .pearlAlabaster: return String(localized: "晨雾宣纸")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .obsidianAurora: return "深炭黑与冷银微光"
-        case .midnightSapphire: return "午夜深蓝与雾白折射"
-        case .celadonMist: return "极暗松石与温润玉泽"
-        case .pearlAlabaster: return "柔和浅雾与通透磨砂玻璃"
+        case .obsidianAurora: return String(localized: "深炭黑与冷银微光")
+        case .midnightSapphire: return String(localized: "午夜深蓝与雾白折射")
+        case .celadonMist: return String(localized: "极暗松石与温润玉泽")
+        case .pearlAlabaster: return String(localized: "柔和浅雾与通透磨砂玻璃")
         }
     }
 
@@ -255,7 +255,7 @@ struct FrostedGlassCard<Content: View>: View {
 }
 
 struct GlassActionButton: View {
-    let title: String
+    let title: LocalizedStringKey
     var icon: String? = nil
     var tint: Color = GlassPalette.celadon
     var prominent: Bool = true
@@ -307,7 +307,7 @@ struct SpecularRingGauge: View {
     var size: CGFloat = 64
     var lineWidth: CGFloat = 5
     var centerTop: String
-    var centerBottom: String
+    var centerBottom: LocalizedStringKey
 
     var body: some View {
         ZStack {
@@ -324,7 +324,7 @@ struct SpecularRingGauge: View {
                 .animation(.spring(response: 0.55, dampingFraction: 0.85), value: progress)
 
             VStack(spacing: 1) {
-                Text(centerTop)
+                Text(verbatim: centerTop)
                     .font(.system(size: size * 0.24, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                 Text(centerBottom)

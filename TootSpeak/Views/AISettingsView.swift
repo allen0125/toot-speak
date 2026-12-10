@@ -89,7 +89,7 @@ struct AISettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(preset.name)
                                     .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                                Text(ready ? providerDetail(preset) : (preset.wire == .anthropic ? "Anthropic 接口" : "OpenAI 兼容接口"))
+                                Text(ready ? providerDetail(preset) : (preset.wire == .anthropic ? String(localized: "Anthropic 接口") : String(localized: "OpenAI 兼容接口")))
                                     .font(.system(size: 11, design: ready ? .monospaced : .default))
                                     .foregroundStyle(.secondary)
                             }
@@ -133,7 +133,7 @@ struct AISettingsView: View {
                 }
 
                 if preset.endpoints.count > 1 {
-                    field(preset.endpointLabel) {
+                    field(Text(preset.endpointLabel)) {
                         Picker(preset.endpointLabel, selection: Binding(
                             get: { endpoint?.id ?? "" },
                             set: { id in selectEndpoint(id, of: preset) })) {
@@ -142,14 +142,14 @@ struct AISettingsView: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    if preset.endpointLabel == "区域" {
+                    if preset.endpointsAreRegions {
                         Text("不同区域是两套独立的平台，账号和 API Key 不能混用。")
                             .font(.system(size: 11))
                             .foregroundStyle(.tertiary)
                     }
                 }
 
-                field("API Key\(preset.keyRequired ? "" : "（可选）")") {
+                field(preset.keyRequired ? "API Key" : "API Key（可选）") {
                     HStack {
                         Group {
                             if revealKey {
@@ -242,9 +242,13 @@ struct AISettingsView: View {
         }
     }
 
-    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        field(Text(title), content: content)
+    }
+
+    private func field<Content: View>(_ title: Text, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            title
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
             content()
@@ -280,7 +284,7 @@ struct AISettingsView: View {
                         save()
                         if enabled {
                             guard ai.isConfigured else {
-                                testResult = (false, "请先填写有效的服务地址、模型和所需的 API Key。")
+                                testResult = (false, String(localized: "请先填写有效的服务地址、模型和所需的 API Key。"))
                                 return
                             }
                             LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { _ in ai.setAutomaticAnalysis(true) }
@@ -352,14 +356,14 @@ struct AISettingsView: View {
         isFetchingModels = true
         defer { isFetchingModels = false }
         guard let config = ai.resolve(id: editingID) ?? draftConfig() else {
-            testResult = (false, "请先填写 Base URL 和 API Key")
+            testResult = (false, String(localized: "请先填写 Base URL 和 API Key"))
             return
         }
         do {
             models = try await AIClient(config: config).listModels()
-            if models.isEmpty { testResult = (false, "服务没有返回模型列表，请手动填写模型 ID") }
+            if models.isEmpty { testResult = (false, String(localized: "服务没有返回模型列表，请手动填写模型 ID")) }
         } catch {
-            testResult = (false, "获取模型失败：\(error.localizedDescription)")
+            testResult = (false, String(localized: "获取模型失败：\(error.localizedDescription)"))
         }
     }
 
@@ -376,12 +380,13 @@ struct AISettingsView: View {
         isTesting = true
         defer { isTesting = false }
         guard let config = ai.resolve(id: editingID) else {
-            testResult = (false, "请填写完整：\(AIProviderPreset.preset(id: editingID).keyRequired ? "API Key、" : "")Base URL 和模型")
+            testResult = (false, AIProviderPreset.preset(id: editingID).keyRequired
+                ? String(localized: "请填写完整：API Key、Base URL 和模型") : String(localized: "请填写完整：Base URL 和模型"))
             return
         }
         do {
             let reply = try await AIClient(config: config).ping()
-            testResult = (true, "连接正常 · \(config.model) 回复：\(reply.prefix(60))")
+            testResult = (true, String(localized: "连接正常 · \(config.model) 回复：\(String(reply.prefix(60)))"))
         } catch {
             testResult = (false, error.localizedDescription)
         }

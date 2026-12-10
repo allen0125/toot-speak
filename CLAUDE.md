@@ -98,6 +98,16 @@ State management uses Swift Observation (`@Observable`, `@MainActor`) injected a
   - `Studio/LessonStudioView.swift` & `Studio/Stages/*.swift` — Full-screen (`fullScreenCover`) distraction-free 5-stage workspace with a slim 62pt floating audio capsule. It reads the library's live copy of the lesson, so notes appear as soon as analysis finishes; Analysis shows an "AI 解析本课" prompt for lessons without notes.
   - `ActivityDashboardView.swift` & `VocabularyVaultView.swift` — Typographic habit metrics, 16-week heatmap, and dictionary-style vocabulary review.
 
+## Localization
+
+The UI follows the system language: Simplified Chinese on a Chinese system, English everywhere else (`en` is the development region and the fallback; `CFBundleLocalizations` lists both).
+
+- Code keeps the Chinese UI text as the localization key. `TootSpeak/Resources/Localizable.xcstrings` has `sourceLanguage: en` and gives every key an English value plus a zh-Hans value that repeats the key: without that zh-Hans table, a Chinese system would fall back to English. `InfoPlist.xcstrings` does the same for the permission prompts and the course pack type name.
+- SwiftUI literals (`Text("…")`, `Button("…")`, `.navigationTitle("…")`) are localized automatically. View helpers that show a caller's text take `LocalizedStringKey` (e.g. `GlassActionButton.title`), and strings built outside views (model titles, errors, status labels) use `String(localized: "…")`. A plain `String` variable passed to `Text` is shown verbatim, which is right for lesson content and wrong for UI copy.
+- After adding UI text, build with `SWIFT_EMIT_LOC_STRINGS=YES`; the `.stringsdata` files under the build's `Objects-normal` folder list every extracted key with its source location, so a Chinese literal that has no entry there is not localized. Add its English (British spelling) and zh-Hans values to the catalog.
+- Lesson content stays as written: AI notes, the AI prompts (which ask for Chinese notes), heuristic hints stored in lessons, and the offline English–Chinese dictionary. `PRIVACY.en.md` is the English privacy policy shown in English; keep it in step with `PRIVACY.md`.
+- Check both languages in the simulator with `-AppleLanguages "(en-GB)"` and `-AppleLanguages "(zh-Hans)"`; English text is longer, so prefer `.lineLimit(1).fixedSize()` or `ViewThatFits` over fixed widths.
+
 ## UI/UX Design Guardrails (Critical)
 
 Maintain **Zen, focus-first editorial restraint** across all UI changes:

@@ -12,7 +12,7 @@ enum AIWireProtocol: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .openAICompatible: return "OpenAI 兼容（/chat/completions）"
+        case .openAICompatible: return String(localized: "OpenAI 兼容（/chat/completions）")
         case .anthropic: return "Anthropic（/v1/messages）"
         }
     }
@@ -38,7 +38,8 @@ struct AIProviderPreset: Identifiable, Hashable, Sendable {
     var baseURL: String = ""
     /// Regional sites (or local servers); empty when there is only `baseURL`
     var endpoints: [AIEndpoint] = []
-    var endpointLabel: String = "区域"
+    /// Regional platforms (false for local servers)
+    var endpointsAreRegions = true
     /// A sensible starting point; vendors rename models often, so Settings can fetch the live list.
     let defaultModel: String
     let keyRequired: Bool
@@ -53,6 +54,10 @@ struct AIProviderPreset: Identifiable, Hashable, Sendable {
 
     var defaultBaseURL: String { defaultEndpoint?.baseURL ?? baseURL }
 
+    var endpointLabel: String {
+        endpointsAreRegions ? String(localized: "区域") : String(localized: "本地服务")
+    }
+
     /// The site a base URL belongs to, or nil for a custom / proxy URL.
     func endpoint(matching url: String) -> AIEndpoint? {
         func norm(_ s: String) -> String {
@@ -63,54 +68,54 @@ struct AIProviderPreset: Identifiable, Hashable, Sendable {
         return endpoints.first { norm($0.baseURL) == norm(url) }
     }
 
-    static let custom = AIProviderPreset(id: "custom", name: "自定义", wire: .openAICompatible, defaultModel: "",
-                                         keyRequired: false, note: "任何兼容 OpenAI 或 Anthropic 接口的服务、代理或自建网关")
+    static let custom = AIProviderPreset(id: "custom", name: String(localized: "自定义"), wire: .openAICompatible, defaultModel: "",
+                                         keyRequired: false, note: String(localized: "任何兼容 OpenAI 或 Anthropic 接口的服务、代理或自建网关"))
 
     /// Base URLs as documented by each vendor (checked 2026-11).
     static let all: [AIProviderPreset] = [
         AIProviderPreset(id: "anthropic", name: "Claude", wire: .anthropic, baseURL: "https://api.anthropic.com",
-                         defaultModel: "claude-opus-5-5", keyRequired: true, note: "在 platform.claude.com 创建 API Key"),
+                         defaultModel: "claude-opus-5-5", keyRequired: true, note: String(localized: "在 platform.claude.com 创建 API Key")),
         AIProviderPreset(id: "openai", name: "OpenAI", wire: .openAICompatible, baseURL: "https://api.openai.com/v1",
-                         defaultModel: "gpt-6.1-sol", keyRequired: true, note: "在 platform.openai.com 创建 API Key"),
+                         defaultModel: "gpt-6.1-sol", keyRequired: true, note: String(localized: "在 platform.openai.com 创建 API Key")),
         AIProviderPreset(id: "gemini", name: "Gemini", wire: .openAICompatible, baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-                         defaultModel: "gemini-3.8-flash", keyRequired: true, note: "在 Google AI Studio 创建 API Key"),
+                         defaultModel: "gemini-3.8-flash", keyRequired: true, note: String(localized: "在 Google AI Studio 创建 API Key")),
         AIProviderPreset(id: "grok", name: "Grok", wire: .openAICompatible, baseURL: "https://api.x.ai/v1",
-                         defaultModel: "grok-4.7", keyRequired: true, note: "在 console.x.ai 创建 API Key"),
+                         defaultModel: "grok-4.7", keyRequired: true, note: String(localized: "在 console.x.ai 创建 API Key")),
         AIProviderPreset(id: "deepseek", name: "DeepSeek", wire: .openAICompatible, baseURL: "https://api.deepseek.com",
                          defaultModel: "deepseek-flash", keyRequired: true,
-                         note: "在 platform.deepseek.com 创建 API Key；DeepSeek 只有这一个接口地址，国内外通用"),
-        AIProviderPreset(id: "kimi", name: "Kimi（月之暗面）", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "cn", name: "中国大陆", baseURL: "https://api.moonshot.cn/v1", keyHint: "在 platform.kimi.com 创建 API Key"),
-            AIEndpoint(id: "global", name: "海外", baseURL: "https://api.moonshot.ai/v1", keyHint: "在 platform.kimi.ai 创建 API Key"),
+                         note: String(localized: "在 platform.deepseek.com 创建 API Key；DeepSeek 只有这一个接口地址，国内外通用")),
+        AIProviderPreset(id: "kimi", name: String(localized: "Kimi（月之暗面）"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "cn", name: String(localized: "中国大陆"), baseURL: "https://api.moonshot.cn/v1", keyHint: String(localized: "在 platform.kimi.com 创建 API Key")),
+            AIEndpoint(id: "global", name: String(localized: "海外"), baseURL: "https://api.moonshot.ai/v1", keyHint: String(localized: "在 platform.kimi.ai 创建 API Key")),
         ], defaultModel: "kimi-k3.1-pro", keyRequired: true),
-        AIProviderPreset(id: "glm", name: "GLM（智谱 / Z.ai）", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "cn", name: "中国大陆", baseURL: "https://open.bigmodel.cn/api/paas/v4", keyHint: "在智谱开放平台 bigmodel.cn 创建 API Key"),
-            AIEndpoint(id: "global", name: "海外", baseURL: "https://api.z.ai/api/paas/v4", keyHint: "在 z.ai 创建 API Key"),
+        AIProviderPreset(id: "glm", name: String(localized: "GLM（智谱 / Z.ai）"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "cn", name: String(localized: "中国大陆"), baseURL: "https://open.bigmodel.cn/api/paas/v4", keyHint: String(localized: "在智谱开放平台 bigmodel.cn 创建 API Key")),
+            AIEndpoint(id: "global", name: String(localized: "海外"), baseURL: "https://api.z.ai/api/paas/v4", keyHint: String(localized: "在 z.ai 创建 API Key")),
         ], defaultModel: "glm-5", keyRequired: true),
-        AIProviderPreset(id: "qwen", name: "通义千问（阿里云百炼）", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "cn", name: "中国大陆", baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-                       keyHint: "在阿里云百炼（北京地域）创建 API Key"),
-            AIEndpoint(id: "global", name: "国际", baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-                       keyHint: "在 Alibaba Cloud Model Studio（新加坡地域）创建 API Key"),
-            AIEndpoint(id: "us", name: "美国", baseURL: "https://dashscope-us.aliyuncs.com/compatible-mode/v1",
-                       keyHint: "在 Alibaba Cloud Model Studio（美国弗吉尼亚地域）创建 API Key"),
+        AIProviderPreset(id: "qwen", name: String(localized: "通义千问（阿里云百炼）"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "cn", name: String(localized: "中国大陆"), baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                       keyHint: String(localized: "在阿里云百炼（北京地域）创建 API Key")),
+            AIEndpoint(id: "global", name: String(localized: "国际"), baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+                       keyHint: String(localized: "在 Alibaba Cloud Model Studio（新加坡地域）创建 API Key")),
+            AIEndpoint(id: "us", name: String(localized: "美国"), baseURL: "https://dashscope-us.aliyuncs.com/compatible-mode/v1",
+                       keyHint: String(localized: "在 Alibaba Cloud Model Studio（美国弗吉尼亚地域）创建 API Key")),
         ], defaultModel: "qwen-plus", keyRequired: true),
-        AIProviderPreset(id: "doubao", name: "豆包（火山方舟 / BytePlus）", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "cn", name: "中国大陆", baseURL: "https://ark.cn-beijing.volces.com/api/v3",
-                       keyHint: "在火山方舟控制台创建 API Key；模型填写模型 ID 或推理接入点 ID"),
-            AIEndpoint(id: "global", name: "海外", baseURL: "https://ark.ap-southeast.bytepluses.com/api/v3",
-                       keyHint: "在 BytePlus ModelArk 创建 API Key；模型填写模型 ID 或推理接入点 ID"),
+        AIProviderPreset(id: "doubao", name: String(localized: "豆包（火山方舟 / BytePlus）"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "cn", name: String(localized: "中国大陆"), baseURL: "https://ark.cn-beijing.volces.com/api/v3",
+                       keyHint: String(localized: "在火山方舟控制台创建 API Key；模型填写模型 ID 或推理接入点 ID")),
+            AIEndpoint(id: "global", name: String(localized: "海外"), baseURL: "https://ark.ap-southeast.bytepluses.com/api/v3",
+                       keyHint: String(localized: "在 BytePlus ModelArk 创建 API Key；模型填写模型 ID 或推理接入点 ID")),
         ], defaultModel: "", keyRequired: true),
         AIProviderPreset(id: "openrouter", name: "OpenRouter", wire: .openAICompatible, baseURL: "https://openrouter.ai/api/v1",
-                         defaultModel: "openrouter/auto", keyRequired: true, note: "一个 Key 访问多家模型"),
-        AIProviderPreset(id: "siliconflow", name: "硅基流动 / SiliconFlow", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "cn", name: "中国大陆", baseURL: "https://api.siliconflow.cn/v1", keyHint: "在 cloud.siliconflow.cn 创建 API Key；点「获取模型」从列表中选择"),
-            AIEndpoint(id: "global", name: "海外", baseURL: "https://api.siliconflow.com/v1", keyHint: "在 cloud.siliconflow.com 创建 API Key；点「获取模型」从列表中选择"),
+                         defaultModel: "openrouter/auto", keyRequired: true, note: String(localized: "一个 Key 访问多家模型")),
+        AIProviderPreset(id: "siliconflow", name: String(localized: "硅基流动 / SiliconFlow"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "cn", name: String(localized: "中国大陆"), baseURL: "https://api.siliconflow.cn/v1", keyHint: String(localized: "在 cloud.siliconflow.cn 创建 API Key；点「获取模型」从列表中选择")),
+            AIEndpoint(id: "global", name: String(localized: "海外"), baseURL: "https://api.siliconflow.com/v1", keyHint: String(localized: "在 cloud.siliconflow.com 创建 API Key；点「获取模型」从列表中选择")),
         ], defaultModel: "", keyRequired: true),
-        AIProviderPreset(id: "ollama", name: "Ollama / LM Studio（本地）", wire: .openAICompatible, endpoints: [
-            AIEndpoint(id: "ollama", name: "Ollama", baseURL: "http://localhost:11434/v1", keyHint: "局域网内的电脑请把 localhost 换成它的 IP"),
-            AIEndpoint(id: "lmstudio", name: "LM Studio", baseURL: "http://localhost:1234/v1", keyHint: "局域网内的电脑请把 localhost 换成它的 IP"),
-        ], endpointLabel: "本地服务", defaultModel: "", keyRequired: false),
+        AIProviderPreset(id: "ollama", name: String(localized: "Ollama / LM Studio（本地）"), wire: .openAICompatible, endpoints: [
+            AIEndpoint(id: "ollama", name: "Ollama", baseURL: "http://localhost:11434/v1", keyHint: String(localized: "局域网内的电脑请把 localhost 换成它的 IP")),
+            AIEndpoint(id: "lmstudio", name: "LM Studio", baseURL: "http://localhost:1234/v1", keyHint: String(localized: "局域网内的电脑请把 localhost 换成它的 IP")),
+        ], endpointsAreRegions: false, defaultModel: "", keyRequired: false),
         custom,
     ]
 
@@ -293,7 +298,7 @@ final class AISettingsStore {
             keychainError = nil
         } else {
             let status = KeychainStore.write(trimmed, account: id)
-            keychainError = status == errSecSuccess ? nil : "API Key 没能保存到钥匙串（错误 \(status)）"
+            keychainError = status == errSecSuccess ? nil : String(localized: "API Key 没能保存到钥匙串（错误 \(status)）")
         }
         keyRevision += 1
     }
@@ -320,7 +325,7 @@ final class AISettingsStore {
     var isConfigured: Bool { resolved != nil }
 
     var summary: String {
-        guard let r = resolved else { return "未配置" }
+        guard let r = resolved else { return String(localized: "未配置") }
         return "\(r.providerName) · \(r.model)"
     }
 }

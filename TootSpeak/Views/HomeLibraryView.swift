@@ -169,7 +169,7 @@ struct HomeLibraryView: View {
         }
     }
 
-    private func headerButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+    private func headerButton(_ icon: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .medium))
@@ -184,10 +184,10 @@ struct HomeLibraryView: View {
         let mins = activity.todayLog.totalMinutes
         let total = library.lessons.count
         let mastered = library.lessons.filter { activity.progress(for: $0.id).isMasteredPiece }.count
-        if total == 0 { return "导入音频与字幕，开始五阶精修" }
-        if importer.pendingCount > 0 { return "正在处理 \(importer.pendingCount) 课 · 共 \(total) 课" }
-        if mins > 0 { return "今日专注 \(mins) 分钟 · 已通 \(mastered)/\(total) 课" }
-        return mastered > 0 ? "已通 \(mastered)/\(total) 课" : "共 \(total) 课 · 五阶沉浸精修"
+        if total == 0 { return String(localized: "导入音频与字幕，开始五阶精修") }
+        if importer.pendingCount > 0 { return String(localized: "正在处理 \(importer.pendingCount) 课 · 共 \(total) 课") }
+        if mins > 0 { return String(localized: "今日专注 \(mins) 分钟 · 已通 \(mastered)/\(total) 课") }
+        return mastered > 0 ? String(localized: "已通 \(mastered)/\(total) 课") : String(localized: "共 \(total) 课 · 五阶沉浸精修")
     }
 
     // MARK: - Empty state
@@ -217,7 +217,7 @@ struct HomeLibraryView: View {
         }
     }
 
-    private func emptyLine(_ head: String, _ body: String) -> some View {
+    private func emptyLine(_ head: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(head)
                 .font(.system(size: 13, weight: .semibold))
@@ -267,23 +267,34 @@ struct HomeLibraryView: View {
                                 }
                             }
 
-                            HStack(alignment: .center) {
-                                HStack(spacing: 12) {
-                                    ForEach(LearningStage.allCases) { stage in
-                                        let done = prog.completedStages.contains(stage)
-                                        VStack(spacing: 5) {
-                                            Circle()
-                                                .fill(done ? GlassPalette.celadon : Color.primary.opacity(0.18))
-                                                .frame(width: 6, height: 6)
-                                            Text(stage.shortTitle.suffix(2))
-                                                .font(.system(size: 11, weight: done ? .semibold : .regular))
-                                                .foregroundStyle(done ? Color.primary : Color.secondary.opacity(0.75))
-                                        }
+                            let stages = HStack(spacing: 12) {
+                                ForEach(LearningStage.allCases) { stage in
+                                    let done = prog.completedStages.contains(stage)
+                                    VStack(spacing: 5) {
+                                        Circle()
+                                            .fill(done ? GlassPalette.celadon : Color.primary.opacity(0.18))
+                                            .frame(width: 6, height: 6)
+                                        Text(stage.tabTitle)
+                                            .font(.system(size: 11, weight: done ? .semibold : .regular))
+                                            .foregroundStyle(done ? Color.primary : Color.secondary.opacity(0.75))
+                                            .lineLimit(1)
+                                            .fixedSize()
                                     }
                                 }
-                                Spacer()
-                                GlassActionButton(title: prog.completedStages.isEmpty ? "开始精修" : "继续精修", icon: "play.fill", prominent: true) {
-                                    activeStudioLesson = lesson
+                            }
+                            let start = GlassActionButton(title: prog.completedStages.isEmpty ? "开始精修" : "继续精修", icon: "play.fill", prominent: true) {
+                                activeStudioLesson = lesson
+                            }
+                            // Longer stage names (English) put the button under the stages
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .center) {
+                                    stages
+                                    Spacer(minLength: 12)
+                                    start
+                                }
+                                VStack(alignment: .leading, spacing: 18) {
+                                    stages
+                                    start
                                 }
                             }
                         }
@@ -304,7 +315,7 @@ struct HomeLibraryView: View {
             if !searchingAll {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 22) {
-                        collectionTab(name: "全部", id: nil)
+                        collectionTab(name: String(localized: "全部"), id: nil)
                         ForEach(library.collections) { c in
                             collectionTab(name: c.name, id: c.id)
                                 .contextMenu {

@@ -100,7 +100,7 @@ struct AppearanceSettingsView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("课程库")
                                             .font(.system(size: 15, weight: .semibold))
-                                        Text("\(library.lessons.count) 课 · 占用 \(String(format: "%.1f", library.diskUsageMB())) MB · 词典\(library.isLexiconReady ? "已就绪" : "加载中")")
+                                        Text("\(library.lessons.count) 课 · 占用 \(String(format: "%.1f", library.diskUsageMB())) MB · \(library.isLexiconReady ? String(localized: "词典已就绪") : String(localized: "词典加载中"))")
                                             .font(.system(size: 12))
                                             .foregroundStyle(.secondary)
                                     }
@@ -288,9 +288,11 @@ extension AppearanceSettingsView {
 }
 
 private struct PrivacyPolicyView: View {
-    private static let publicURL = URL(string: "https://github.com/allen0125/toot-speak/blob/main/PRIVACY.md")!
+    /// The Chinese policy for a Chinese UI, the English translation otherwise
+    private static let isChinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
+    private static let publicURL = URL(string: "https://github.com/allen0125/toot-speak/blob/main/\(isChinese ? "PRIVACY.md" : "PRIVACY.en.md")")!
     private static let paragraphs: [String] = {
-        guard let url = Bundle.main.url(forResource: "PRIVACY", withExtension: "md"),
+        guard let url = Bundle.main.url(forResource: isChinese ? "PRIVACY" : "PRIVACY.en", withExtension: "md"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
             .components(separatedBy: "\n\n")

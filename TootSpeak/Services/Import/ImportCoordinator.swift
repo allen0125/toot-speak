@@ -16,9 +16,9 @@ final class ImportCoordinator {
 
         var label: String {
             switch self {
-            case .queued: return "排队中"
+            case .queued: return String(localized: "排队中")
             case .aligning(let s): return s
-            case let .analyzing(done, total): return "AI 解析 \(done)/\(total)"
+            case let .analyzing(done, total): return String(localized: "AI 解析 \(done)/\(total)")
             case .failed(let msg): return msg
             }
         }
@@ -90,7 +90,7 @@ final class ImportCoordinator {
                 saveQueue()
                 startWorker()
             } catch {
-                lastMessage = "「\(item.title)」导入失败：\(error.localizedDescription)"
+                lastMessage = String(localized: "「\(item.title)」导入失败：\(error.localizedDescription)")
             }
             progress(i + 1)
         }
@@ -101,10 +101,10 @@ final class ImportCoordinator {
 
     /// Writes a collection with its lessons, notes and audio to a `.tootpack` in the temporary folder.
     func exportPack(collectionID: String) async throws -> URL {
-        guard let collection = library.collection(id: collectionID) else { throw CoursePack.PackError.damaged("合集不存在") }
+        guard let collection = library.collection(id: collectionID) else { throw CoursePack.PackError.damaged(String(localized: "合集不存在")) }
         let lessons = library.lessons(in: collectionID)
-        guard !lessons.isEmpty else { throw CoursePack.PackError.damaged("合集里还没有课程") }
-        packActivity = "正在打包「\(collection.name)」…"
+        guard !lessons.isEmpty else { throw CoursePack.PackError.damaged(String(localized: "合集里还没有课程")) }
+        packActivity = String(localized: "正在打包「\(collection.name)」…")
         defer { packActivity = nil }
 
         let encoder = JSONEncoder()
@@ -132,7 +132,7 @@ final class ImportCoordinator {
     @discardableResult
     func importPack(_ url: URL) async -> Bool {
         let grantID = ai.automaticAnalysisGrantID
-        packActivity = "正在导入课程包…"
+        packActivity = String(localized: "正在导入课程包…")
         defer { packActivity = nil }
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("pack-\(UUID().uuidString)", isDirectory: true)
         defer {
@@ -174,12 +174,13 @@ final class ImportCoordinator {
                     analyze(lesson.id, grantID: grantID)
                 }
             }
-            notice = "已导入「\(target.name)」：" + [added > 0 ? "新增 \(added) 课" : nil, updated > 0 ? "更新 \(updated) 课" : nil]
-                .compactMap { $0 }.joined(separator: "，")
+            notice = String(localized: "已导入「\(target.name)」：") + [added > 0 ? String(localized: "新增 \(added) 课") : nil,
+                                                                        updated > 0 ? String(localized: "更新 \(updated) 课") : nil]
+                .compactMap { $0 }.joined(separator: String(localized: "，"))
             lastMessage = nil
             return true
         } catch {
-            lastMessage = "课程包导入失败：\(error.localizedDescription)"
+            lastMessage = String(localized: "课程包导入失败：\(error.localizedDescription)")
             return false
         }
     }
@@ -258,7 +259,7 @@ final class ImportCoordinator {
             parsed = LessonTextParser.parse(LessonTextParser.decode(transcriptData), fileExtension: textURL.pathExtension)
         }
         let duration = (try? await AVURLAsset(url: audioDest).load(.duration).seconds) ?? 0
-        let title = item.title.isEmpty ? (parsed.title ?? "未命名") : item.title
+        let title = item.title.isEmpty ? (parsed.title ?? String(localized: "未命名")) : item.title
 
         let timed = parsed.hasTimestamps
             ? AudioAligner.lrcTimings(parsed.lines, duration: duration)
@@ -369,7 +370,7 @@ final class ImportCoordinator {
 
     private func runAlignment(_ id: String) async {
         guard let lesson = library.lesson(id: id) else { phases[id] = nil; return }
-        phases[id] = .aligning("对齐中…")
+        phases[id] = .aligning(String(localized: "对齐中…"))
         let url = library.audioURL(for: lesson)
         let lines = lesson.sentences.map { ParsedLine(time: $0.startTime, text: $0.text) }
         let outcome = await AudioAligner.align(audioURL: url, lines: lines, duration: lesson.duration) { [weak self] status in
@@ -395,7 +396,7 @@ final class ImportCoordinator {
         refreshDerived(&updated)
         library.update(updated)
         if updated.sentences.isEmpty {
-            phases[id] = .failed("没有识别到可学习的英语内容")
+            phases[id] = .failed(String(localized: "没有识别到可学习的英语内容"))
         } else {
             phases[id] = queue.contains { $0.lessonID == id } ? .queued : nil
         }
@@ -416,7 +417,7 @@ final class ImportCoordinator {
             return
         }
         guard !lesson.sentences.isEmpty else {
-            phases[id] = .failed("这一课还没有文本可以解析")
+            phases[id] = .failed(String(localized: "这一课还没有文本可以解析"))
             return
         }
         phases[id] = .analyzing(done: 0, total: 1)
@@ -446,7 +447,7 @@ final class ImportCoordinator {
             library.update(merged)
             phases[id] = nil
         } catch {
-            phases[id] = .failed("解析失败：\(error.localizedDescription)")
+            phases[id] = .failed(String(localized: "解析失败：\(error.localizedDescription)"))
         }
     }
 }

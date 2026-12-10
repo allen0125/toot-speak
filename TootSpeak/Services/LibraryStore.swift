@@ -32,7 +32,7 @@ final class LibraryStore {
     @ObservationIgnored private var lexicon: Lexicon?
     @ObservationIgnored let rootURL: URL
 
-    static let defaultCollectionName = "我的课程"
+    static var defaultCollectionName: String { String(localized: "我的课程") }
 
     init(rootURL: URL? = nil) {
         let base = rootURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

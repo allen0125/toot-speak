@@ -125,8 +125,8 @@ final class CloudSyncEngine {
                 if status == .checkingAccount || status == .noAccount || status == .restricted { updateIdleStatus() }
             case .noAccount: status = .noAccount
             case .restricted: status = .restricted
-            case .temporarilyUnavailable: status = .failed("iCloud 暂时不可用，请在系统设置中确认 Apple 账户")
-            default: status = .failed("无法确认 iCloud 账户状态")
+            case .temporarilyUnavailable: status = .failed(String(localized: "iCloud 暂时不可用，请在系统设置中确认 Apple 账户"))
+            default: status = .failed(String(localized: "无法确认 iCloud 账户状态"))
             }
         }
     }
@@ -328,7 +328,7 @@ final class CloudSyncEngine {
         default:
             // The learner removed the app's data from iCloud: keep everything here, stop syncing
             isEnabled = false
-            notice = "iCloud 中的同步数据已被删除，已关闭 iCloud 同步。本机的课程和记录都还在。"
+            notice = String(localized: "iCloud 中的同步数据已被删除，已关闭 iCloud 同步。本机的课程和记录都还在。")
         }
     }
 
@@ -481,10 +481,10 @@ final class CloudSyncEngine {
 
     private static func message(for error: CKError) -> String {
         switch error.code {
-        case .quotaExceeded: return "iCloud 储存空间已满，新的更改暂未上传"
-        case .notAuthenticated: return "请在系统设置中登录 iCloud"
-        case .networkFailure, .networkUnavailable: return "网络不可用，恢复后会继续同步"
-        case .badContainer, .missingEntitlement: return "这个版本没有开通 iCloud 容器"
+        case .quotaExceeded: return String(localized: "iCloud 储存空间已满，新的更改暂未上传")
+        case .notAuthenticated: return String(localized: "请在系统设置中登录 iCloud")
+        case .networkFailure, .networkUnavailable: return String(localized: "网络不可用，恢复后会继续同步")
+        case .badContainer, .missingEntitlement: return String(localized: "这个版本没有开通 iCloud 容器")
         default: return error.localizedDescription
         }
     }

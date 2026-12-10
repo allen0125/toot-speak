@@ -10,9 +10,9 @@ enum SentencePlayMode: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .single: return "单句"
-        case .loop: return "循环"
-        case .continuous: return "连播"
+        case .single: return String(localized: "单句")
+        case .loop: return String(localized: "循环")
+        case .continuous: return String(localized: "连播")
         }
     }
 }
@@ -96,7 +96,7 @@ final class AudioEngine {
         pendingPlay = resumeRequested
 
         guard FileManager.default.fileExists(atPath: audioURL.path) else {
-            sourceState = .failed("找不到这一课的音频文件，请重新导入。")
+            sourceState = .failed(String(localized: "找不到这一课的音频文件，请重新导入。"))
             return
         }
         nowPlayingSubtitle = subtitle

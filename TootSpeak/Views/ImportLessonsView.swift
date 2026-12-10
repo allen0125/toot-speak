@@ -182,7 +182,7 @@ struct ImportLessonsView: View {
         }
         isScanning = false
         if found.allSatisfy({ $0.items.isEmpty }) {
-            scanMessage = asFolders ? "这个文件夹里没有找到音频文件" : "没有选中音频文件"
+            scanMessage = asFolders ? String(localized: "这个文件夹里没有找到音频文件") : String(localized: "没有选中音频文件")
         }
         merge(found, fromFiles: !asFolders)
     }
@@ -239,7 +239,7 @@ struct ImportLessonsView: View {
                         }
                         .accessibilityLabel("合集选项")
                     }
-                    Text("\(existing == nil ? "新建合集" : "加入已有合集") · \(group.items.count) 课")
+                    Text(existing == nil ? "新建合集 · \(group.items.count) 课" : "加入已有合集 · \(group.items.count) 课")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()

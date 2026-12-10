@@ -130,7 +130,7 @@ struct ImmersionStageView: View {
                 frostIntensity: activity.glassFrostIntensity
             ) {
                 HStack(spacing: 10) {
-                    ForEach([(1, "模糊"), (2, "大意"), (3, "清晰")], id: \.0) { level, title in
+                    ForEach([(1, LocalizedStringKey("模糊")), (2, LocalizedStringKey("大意")), (3, LocalizedStringKey("清晰"))], id: \.0) { level, title in
                         let selected = (prog.comprehensionLevel == level)
                         Button {
                             activity.updateComprehension(lessonID: lesson.id, level: level)
@@ -138,7 +138,9 @@ struct ImmersionStageView: View {
                             Text(title)
                                 .font(.system(size: 13, weight: selected ? .semibold : .regular))
                                 .foregroundStyle(selected ? .primary : .secondary)
-                                .padding(.horizontal, 13)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 11)
                                 .padding(.vertical, 8)
                                 .background(
                                     Capsule(style: .continuous)

@@ -71,7 +71,7 @@ struct RetellingStageView: View {
 
                     if let res = scoreResult {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("内化度评分 \(res.score)/100" + (prog.isMasteredPiece ? " · 已达成五阶通关" : ""))
+                            Text(prog.isMasteredPiece ? "内化度评分 \(res.score)/100 · 已达成五阶通关" : "内化度评分 \(res.score)/100")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(GlassPalette.celadon)
                             Text(res.comment)
@@ -116,7 +116,7 @@ struct RetellingStageView: View {
     private func evaluateRetelling(draft: String) -> (score: Int, comment: String) {
         let wc = wordCount(of: draft)
         guard wc >= 5 else {
-            return (25, "请至少用 2–3 句完整英文概括核心内容。")
+            return (25, String(localized: "请至少用 2–3 句完整英文概括核心内容。"))
         }
         let lower = draft.lowercased()
         var anchorHits = 0
@@ -138,8 +138,8 @@ struct RetellingStageView: View {
         let score = min(100, max(30, min(40, wc * 2) + anchorHits * 12 + expHits * 6 + Int((1.0 - copyRatio) * 20)))
 
         if copyRatio > 0.45 {
-            return (score, "建议减少原句照搬，尝试转换人称或同义句型来真正激活主动输出。")
+            return (score, String(localized: "建议减少原句照搬，尝试转换人称或同义句型来真正激活主动输出。"))
         }
-        return (score, "表达流畅且具备独立句式重构感，已计入你的日常内化记录。")
+        return (score, String(localized: "表达流畅且具备独立句式重构感，已计入你的日常内化记录。"))
     }
 }
