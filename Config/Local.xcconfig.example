@@ -6,3 +6,9 @@ DEVELOPMENT_TEAM = ABCDE12345
 // PRODUCT_BUNDLE_IDENTIFIER = com.example.tootspeak
 // Name shown under the home screen icon (defaults to Toot Speak):
 // APP_DISPLAY_NAME = My Toot Speak
+
+// iCloud sync (needs a paid developer account). Add the iCloud capability with CloudKit and the
+// Push Notifications capability to your App ID, then:
+// TOOTSPEAK_ICLOUD = YES
+// The container defaults to iCloud.<bundle ID>; to use another one:
+// TOOTSPEAK_CLOUD_CONTAINER = iCloud.com.example.tootspeak

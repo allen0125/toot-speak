@@ -58,6 +58,9 @@ targets:
           NSAllowsLocalNetworking: true
         UIBackgroundModes:
           - audio
+          - remote-notification
+        # Empty unless the build is signed with the iCloud entitlement (Config/Shared.xcconfig)
+        TootSpeakCloudContainer: "$(TOOTSPEAK_CLOUD_CONTAINER_INFO)"
         LSSupportsOpeningDocumentsInPlace: false
         CFBundleDocumentTypes:
           - CFBundleTypeName: "Toot Speak 课程包"

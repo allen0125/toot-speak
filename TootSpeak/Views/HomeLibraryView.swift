@@ -231,7 +231,8 @@ struct HomeLibraryView: View {
     // MARK: - Hero card
 
     private var focalCurrentLessonCard: some View {
-        let heroLesson = library.lesson(id: activity.lastActiveLessonID) ?? library.lessons.first
+        let heroLesson = library.lesson(id: activity.lastActiveLessonID).flatMap { library.hasAudio($0.id) ? $0 : nil }
+            ?? library.lessons.first { library.hasAudio($0.id) }
 
         return Group {
             if let lesson = heroLesson {
@@ -439,6 +440,7 @@ struct HomeLibraryView: View {
     private func lessonRow(_ lesson: Lesson) -> some View {
         let prog = activity.progress(for: lesson.id)
         let phase = importer.phase(for: lesson.id)
+        let awaitingAudio = !library.hasAudio(lesson.id)
 
         return Button {
             activeStudioLesson = lesson
@@ -460,7 +462,9 @@ struct HomeLibraryView: View {
                             Text("·")
                         }
                         Text(lesson.formattedDuration)
-                        if let phase {
+                        if awaitingAudio {
+                            Text("· 正在从 iCloud 下载音频")
+                        } else if let phase {
                             Text("· \(phase.label)")
                                 .foregroundStyle(phase.isActive ? Color.secondary : GlassPalette.roseQuartz)
                         } else if !lesson.hasStudyNotes {
@@ -474,7 +478,11 @@ struct HomeLibraryView: View {
 
                 Spacer(minLength: 8)
 
-                if let phase, phase.isActive {
+                if awaitingAudio {
+                    Image(systemName: "icloud.and.arrow.down")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.tertiary)
+                } else if let phase, phase.isActive {
                     ProgressView().controlSize(.small)
                 } else if prog.isMasteredPiece {
                     Image(systemName: "checkmark.circle.fill")
@@ -500,6 +508,7 @@ struct HomeLibraryView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(awaitingAudio)
         .contextMenu {
             Button(lesson.hasStudyNotes ? "重新 AI 解析" : "AI 解析", systemImage: "sparkles") {
                 LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { importer.analyze(lesson.id, grantID: $0) }

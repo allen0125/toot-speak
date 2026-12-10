@@ -5,11 +5,13 @@ struct AppearanceSettingsView: View {
     @Environment(AudioEngine.self) private var audio
     @Environment(LibraryStore.self) private var library
     @Environment(AISettingsStore.self) private var ai
+    @Environment(CloudSyncEngine.self) private var cloudSync
     @Environment(\.dismiss) private var dismiss
     @State private var showingAISettings = ProcessInfo.processInfo.arguments.contains("--open-ai-settings")
 
     var body: some View {
         @Bindable var bindableActivity = activity
+        @Bindable var bindableSync = cloudSync
 
         NavigationStack {
             ZStack {
@@ -67,6 +69,29 @@ struct AppearanceSettingsView: View {
                                 .buttonStyle(.plain)
 
                                 Divider().opacity(0.18).padding(.leading, 56)
+
+                                if cloudSync.isAvailable {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: "icloud")
+                                            .font(.system(size: 16))
+                                            .frame(width: 24)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("iCloud 同步")
+                                                .font(.system(size: 15, weight: .semibold))
+                                            Text(syncSummary)
+                                                .font(.system(size: 12))
+                                                .foregroundStyle(syncSummaryIsWarning ? GlassPalette.roseQuartz : .secondary)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        Spacer()
+                                        Toggle("iCloud 同步", isOn: $bindableSync.isEnabled)
+                                            .labelsHidden()
+                                    }
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 14)
+
+                                    Divider().opacity(0.18).padding(.leading, 56)
+                                }
 
                                 HStack(spacing: 14) {
                                     Image(systemName: "externaldrive")
@@ -226,6 +251,38 @@ struct AppearanceSettingsView: View {
                     Button("完成") { dismiss() }
                 }
             }
+        }
+    }
+}
+
+extension AppearanceSettingsView {
+    private var syncSummary: String {
+        switch cloudSync.status {
+        case .off:
+            return cloudSync.notice ?? String(localized: "在你的设备间同步课程、音频、学习记录和生词本")
+        case .checkingAccount, .syncing:
+            return String(localized: "正在同步…")
+        case .noAccount:
+            return String(localized: "未登录 iCloud：请在系统设置中登录 Apple 账户")
+        case .restricted:
+            return String(localized: "此设备限制使用 iCloud")
+        case .waiting(let count):
+            return String(localized: "\(count) 项更改等待上传")
+        case .upToDate:
+            if let date = cloudSync.lastSyncDate {
+                return String(localized: "已同步 · \(date.formatted(.relative(presentation: .named)))")
+            }
+            return String(localized: "已同步")
+        case .failed(let message):
+            return message
+        }
+    }
+
+    private var syncSummaryIsWarning: Bool {
+        switch cloudSync.status {
+        case .noAccount, .restricted, .failed: return true
+        case .off: return cloudSync.notice != nil
+        default: return false
         }
     }
 }

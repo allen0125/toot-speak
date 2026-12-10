@@ -50,6 +50,8 @@
 	<string>用于原速背诵与主动转述阶段的语音录制及原音对比，音频仅存储于您的设备本地。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>在本机识别导入音频中的英语语音，用来校准字幕时间轴或在没有字幕时生成文本。音频不会上传。</string>
+	<key>TootSpeakCloudContainer</key>
+	<string>$(TOOTSPEAK_CLOUD_CONTAINER_INFO)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -58,6 +60,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>remote-notification</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

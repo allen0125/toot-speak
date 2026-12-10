@@ -7,12 +7,26 @@ import Observation
 ///     collections.json
 ///     Lessons/<lessonID>/lesson.json
 ///     Lessons/<lessonID>/<audio file>
+/// A change made on this device that iCloud sync should upload.
+enum LibrarySyncChange: Sendable {
+    case collectionSaved(String)
+    case collectionDeleted(String)
+    case lessonSaved(String)
+    case audioSaved(String)
+    case lessonDeleted(String)
+}
+
 @MainActor
 @Observable
 final class LibraryStore {
     private(set) var collections: [LessonCollection] = []
     private(set) var lessons: [Lesson] = []
     private(set) var isLexiconReady = false
+    /// Lessons that came from iCloud before their audio did
+    private(set) var lessonsAwaitingAudio: Set<String> = []
+
+    /// Told about every local change (not about changes applied from iCloud)
+    @ObservationIgnored var onLocalChange: ((LibrarySyncChange) -> Void)?
 
     @ObservationIgnored private let fileManager = FileManager.default
     @ObservationIgnored private var lexicon: Lexicon?
@@ -84,6 +98,7 @@ final class LibraryStore {
         let collection = LessonCollection(id: UUID().uuidString, name: trimmed.isEmpty ? Self.defaultCollectionName : trimmed)
         collections.append(collection)
         saveCollections()
+        onLocalChange?(.collectionSaved(collection.id))
         return collection
     }
 
@@ -95,6 +110,7 @@ final class LibraryStore {
         let collection = LessonCollection(id: id, name: trimmed.isEmpty ? Self.defaultCollectionName : trimmed)
         collections.append(collection)
         saveCollections()
+        onLocalChange?(.collectionSaved(collection.id))
         return collection
     }
 
@@ -107,7 +123,9 @@ final class LibraryStore {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         collections[idx].name = trimmed
+        collections[idx].isPlaceholder = nil
         saveCollections()
+        onLocalChange?(.collectionSaved(id))
     }
 
     /// Deletes the collection together with its lessons and their audio.
@@ -117,6 +135,7 @@ final class LibraryStore {
         }
         collections.removeAll { $0.id == id }
         saveCollections()
+        onLocalChange?(.collectionDeleted(id))
     }
 
     func nextOrder(in collectionID: String) -> Int {
@@ -131,6 +150,8 @@ final class LibraryStore {
         try write(lesson)
         lessons.append(lesson)
         sortLessons()
+        onLocalChange?(.lessonSaved(lesson.id))
+        onLocalChange?(.audioSaved(lesson.id))
     }
 
     /// Adds a lesson from a course pack, or replaces the lesson with the same ID: the audio is moved in.
@@ -151,13 +172,17 @@ final class LibraryStore {
         } else {
             lessons.append(lesson)
         }
+        lessonsAwaitingAudio.remove(lesson.id)
         sortLessons()
+        onLocalChange?(.lessonSaved(lesson.id))
+        onLocalChange?(.audioSaved(lesson.id))
     }
 
     func update(_ lesson: Lesson) {
         guard let idx = lessons.firstIndex(where: { $0.id == lesson.id }) else { return }
         lessons[idx] = lesson
         try? write(lesson)
+        onLocalChange?(.lessonSaved(lesson.id))
     }
 
     func renameLesson(id: String, to title: String) {
@@ -177,8 +202,88 @@ final class LibraryStore {
     }
 
     func deleteLesson(id: String) {
+        removeLessonFiles(id)
+        onLocalChange?(.lessonDeleted(id))
+    }
+
+    private func removeLessonFiles(_ id: String) {
         try? fileManager.removeItem(at: folder(for: id))
         lessons.removeAll { $0.id == id }
+        lessonsAwaitingAudio.remove(id)
+    }
+
+    /// The lesson's audio is on this device (false while it is still coming from iCloud).
+    func hasAudio(_ lessonID: String) -> Bool {
+        !lessonsAwaitingAudio.contains(lessonID)
+    }
+
+    // MARK: - Changes from iCloud
+    //
+    // These never call `onLocalChange`: they apply what another device already uploaded.
+
+    func applyRemote(_ collection: LessonCollection) {
+        if let idx = collections.firstIndex(where: { $0.id == collection.id }) {
+            collections[idx] = collection
+        } else {
+            collections.append(collection)
+        }
+        collections.sort { $0.createdAt < $1.createdAt }
+        saveCollections()
+        sortLessons()
+    }
+
+    func applyRemoteCollectionDeletion(_ id: String) {
+        for lesson in lessons(in: id) { removeLessonFiles(lesson.id) }
+        collections.removeAll { $0.id == id }
+        saveCollections()
+    }
+
+    func applyRemote(_ lesson: Lesson) {
+        do {
+            try fileManager.createDirectory(at: folder(for: lesson.id), withIntermediateDirectories: true)
+            try write(lesson)
+        } catch {
+            print("Could not store lesson \(lesson.id) from iCloud: \(error)")
+            return
+        }
+        if let idx = lessons.firstIndex(where: { $0.id == lesson.id }) {
+            lessons[idx] = lesson
+        } else {
+            lessons.append(lesson)
+        }
+        if fileManager.fileExists(atPath: audioURL(for: lesson).path) {
+            lessonsAwaitingAudio.remove(lesson.id)
+        } else {
+            lessonsAwaitingAudio.insert(lesson.id)
+        }
+        adoptOrphans()
+        sortLessons()
+    }
+
+    /// Copies audio downloaded from iCloud into the lesson's folder (which may not hold a lesson yet).
+    func applyRemoteAudio(lessonID: String, filename: String, from source: URL) {
+        let name = (filename as NSString).lastPathComponent
+        guard !name.isEmpty, name != "lesson.json" else { return }
+        let dir = folder(for: lessonID)
+        let dest = dir.appendingPathComponent(name)
+        do {
+            try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+            let staging = dir.appendingPathComponent(".\(name).download")
+            try? fileManager.removeItem(at: staging)
+            try fileManager.copyItem(at: source, to: staging)
+            if fileManager.fileExists(atPath: dest.path) { try fileManager.removeItem(at: dest) }
+            try fileManager.moveItem(at: staging, to: dest)
+        } catch {
+            print("Could not store audio for \(lessonID) from iCloud: \(error)")
+            return
+        }
+        if let lesson = lesson(id: lessonID), lesson.audioFilename == name {
+            lessonsAwaitingAudio.remove(lessonID)
+        }
+    }
+
+    func applyRemoteLessonDeletion(_ id: String) {
+        removeLessonFiles(id)
     }
 
     /// Total size of the library on disk, in MB.
@@ -211,14 +316,21 @@ final class LibraryStore {
             }
         }
         lessons = loaded
-        // Lessons whose collection vanished go to the default collection
-        let known = Set(collections.map(\.id))
-        for lesson in lessons where !known.contains(lesson.collectionID) {
-            var moved = lesson
-            moved.collectionID = defaultCollection().id
-            update(moved)
-        }
+        lessonsAwaitingAudio = Set(lessons.filter { !fileManager.fileExists(atPath: audioURL(for: $0).path) }.map(\.id))
+        adoptOrphans()
         sortLessons()
+    }
+
+    /// Lessons whose collection is missing (it may still be on its way from iCloud) are kept in a
+    /// local placeholder with the collection's ID, which the real collection replaces when it arrives.
+    private func adoptOrphans() {
+        let known = Set(collections.map(\.id))
+        let missing = Set(lessons.map(\.collectionID)).subtracting(known)
+        guard !missing.isEmpty else { return }
+        for id in missing.sorted() {
+            collections.append(LessonCollection(id: id, name: Self.defaultCollectionName, isPlaceholder: true))
+        }
+        saveCollections()
     }
 
     private func write(_ lesson: Lesson) throws {
