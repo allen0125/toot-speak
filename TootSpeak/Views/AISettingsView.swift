@@ -9,6 +9,9 @@ struct LessonSharingPrompt {
         guard let recipient = ai.resolved?.recipient else { return }
         if let grant = ai.sharingGrant, grant.recipient == recipient {
             onAllow(grant.id)
+        } else if recipient.isOnDevice {
+            // Nothing leaves the device, so there is nothing to consent to
+            if let id = ai.allowLessonSharing(with: recipient) { onAllow(id) }
         } else {
             prompt.wrappedValue = Self(recipient: recipient, onAllow: onAllow)
         }
@@ -55,7 +58,11 @@ struct AISettingsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
                     providerList
-                    connectionCard
+                    if editingID == LocalModelCatalog.providerID {
+                        LocalModelSettingsCard(selectedModelID: $model, onSelect: save)
+                    } else {
+                        connectionCard
+                    }
                     behaviourCard(settings: settings)
                     Text("时间轴对齐在本机完成。API Key 保存在系统钥匙串中，连接服务时用于身份验证。")
                         .font(.system(size: 11))
@@ -89,7 +96,7 @@ struct AISettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(preset.name)
                                     .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                                Text(ready ? providerDetail(preset) : (preset.wire == .anthropic ? String(localized: "Anthropic 接口") : String(localized: "OpenAI 兼容接口")))
+                                Text(ready ? providerDetail(preset) : wireLabel(preset))
                                     .font(.system(size: 11, design: ready ? .monospaced : .default))
                                     .foregroundStyle(.secondary)
                             }
@@ -185,7 +192,7 @@ struct AISettingsView: View {
                 if editingID == "custom" {
                     field("接口类型") {
                         Picker("接口类型", selection: $wire) {
-                            ForEach(AIWireProtocol.allCases) { Text($0.title).tag($0) }
+                            ForEach(AIWireProtocol.network) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.menu)
                     }
@@ -294,26 +301,37 @@ struct AISettingsView: View {
                     }))
                     .font(.system(size: 14, weight: .medium))
                     .tint(GlassPalette.celadon)
-                if let grant = ai.sharingGrant {
+                if let grant = ai.sharingGrant, !grant.recipient.isOnDevice {
                     Text("已允许向 \(grant.recipient.name)（\(grant.recipient.baseURL)）发送要解析的课程标题和全文。")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                     Button("撤回课程文本共享授权", role: .destructive) { ai.revokeLessonSharing() }
                         .font(.system(size: 14))
                 }
-                Divider().opacity(0.18)
-                Stepper(value: $settings.maxConcurrency, in: 1...4) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("并发请求 \(settings.maxConcurrency)").font(.system(size: 14, weight: .medium))
-                        Text("越高越快，但更容易触发服务商限流").font(.system(size: 11)).foregroundStyle(.secondary)
+                if editingID != LocalModelCatalog.providerID {
+                    Divider().opacity(0.18)
+                    Stepper(value: $settings.maxConcurrency, in: 1...4) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("并发请求 \(settings.maxConcurrency)").font(.system(size: 14, weight: .medium))
+                            Text("越高越快，但更容易触发服务商限流").font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
         }
     }
 
+    private func wireLabel(_ preset: AIProviderPreset) -> String {
+        switch preset.wire {
+        case .anthropic: return String(localized: "Anthropic 接口")
+        case .openAICompatible: return String(localized: "OpenAI 兼容接口")
+        case .onDevice: return String(localized: "在手机上运行 · 无需 API Key")
+        }
+    }
+
     /// "kimi-k3.1-pro · 海外" for a configured provider with several sites.
     private func providerDetail(_ preset: AIProviderPreset) -> String {
         let cfg = ai.config(for: preset.id)
+        if let local = LocalModelCatalog.spec(id: cfg.model), preset.wire == .onDevice { return local.displayName }
         guard preset.endpoints.count > 1, let endpoint = preset.endpoint(matching: cfg.baseURL) else { return cfg.model }
         return "\(cfg.model) · \(endpoint.name)"
     }
@@ -345,7 +363,8 @@ struct AISettingsView: View {
         guard !editingID.isEmpty else { return }
         ai.setConfig(AIProviderConfig(baseURL: baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
                                       model: model.trimmingCharacters(in: .whitespacesAndNewlines),
-                                      wire: wire, jsonMode: jsonMode), for: editingID)
+                                      wire: AIProviderPreset.preset(id: editingID).wire == .onDevice ? .onDevice : wire,
+                                      jsonMode: jsonMode), for: editingID)
         if apiKey != ai.apiKey(for: editingID) {
             ai.setAPIKey(apiKey, for: editingID)
         }

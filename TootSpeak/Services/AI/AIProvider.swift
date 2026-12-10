@@ -4,16 +4,22 @@ import Security
 
 /// Wire format spoken by a provider. Almost every vendor offers an OpenAI-compatible
 /// Chat Completions endpoint; Claude is called through Anthropic's native Messages API.
+/// `onDevice` runs a downloaded open-weight model in the app (no network).
 enum AIWireProtocol: String, Codable, CaseIterable, Identifiable, Sendable {
     case openAICompatible
     case anthropic
+    case onDevice
 
     var id: String { rawValue }
+
+    /// The formats a custom server can speak
+    static let network: [AIWireProtocol] = [.openAICompatible, .anthropic]
 
     var title: String {
         switch self {
         case .openAICompatible: return String(localized: "OpenAI 兼容（/chat/completions）")
         case .anthropic: return "Anthropic（/v1/messages）"
+        case .onDevice: return String(localized: "本机运行")
         }
     }
 }
@@ -68,11 +74,17 @@ struct AIProviderPreset: Identifiable, Hashable, Sendable {
         return endpoints.first { norm($0.baseURL) == norm(url) }
     }
 
+    static let onDevice = AIProviderPreset(
+        id: LocalModelCatalog.providerID, name: String(localized: "本机模型（离线）"), wire: .onDevice,
+        defaultModel: (LocalModelCatalog.recommended ?? LocalModelCatalog.all.last!).id, keyRequired: false,
+        note: String(localized: "下载开源模型到手机上运行：不需要 API Key，课程文本不会离开设备。"))
+
     static let custom = AIProviderPreset(id: "custom", name: String(localized: "自定义"), wire: .openAICompatible, defaultModel: "",
                                          keyRequired: false, note: String(localized: "任何兼容 OpenAI 或 Anthropic 接口的服务、代理或自建网关"))
 
     /// Base URLs as documented by each vendor (checked 2026-11).
     static let all: [AIProviderPreset] = [
+        onDevice,
         AIProviderPreset(id: "anthropic", name: "Claude", wire: .anthropic, baseURL: "https://api.anthropic.com",
                          defaultModel: "claude-opus-5-5", keyRequired: true, note: String(localized: "在 platform.claude.com 创建 API Key")),
         AIProviderPreset(id: "openai", name: "OpenAI", wire: .openAICompatible, baseURL: "https://api.openai.com/v1",
@@ -144,6 +156,11 @@ struct ResolvedAIConfig: Sendable {
     let jsonMode: Bool
 
     var recipient: AIRecipient { AIRecipient(providerID: providerID, baseURL: baseURL) }
+
+    /// The downloaded model this config runs, for the on-device provider
+    var localModel: LocalModelSpec? {
+        wire == .onDevice ? LocalModelCatalog.spec(id: model) : nil
+    }
 }
 
 struct AIRecipient: Codable, Equatable, Sendable {
@@ -151,6 +168,9 @@ struct AIRecipient: Codable, Equatable, Sendable {
     let baseURL: String
 
     var name: String { AIProviderPreset.preset(id: providerID).name }
+
+    /// Lesson text sent here never leaves the device
+    var isOnDevice: Bool { providerID == LocalModelCatalog.providerID }
 }
 
 struct LessonSharingGrant: Codable {
@@ -199,19 +219,20 @@ final class AISettingsStore {
     private(set) var keychainError: String?
 
     init() {
-        providerID = defaults.string(forKey: providerKey) ?? "anthropic"
-        if let data = defaults.data(forKey: configsKey),
-           let decoded = try? JSONDecoder().decode([String: AIProviderConfig].self, from: data) {
-            configs = Self.migrated(decoded)
-        } else {
-            configs = [:]
-        }
+        let savedConfigs = defaults.data(forKey: configsKey)
+            .flatMap { try? JSONDecoder().decode([String: AIProviderConfig].self, from: $0) }
+        let loadedConfigs = savedConfigs.map(Self.migrated) ?? [:]
+        configs = loadedConfigs
+        // Earlier releases defaulted to Claude without saving the choice: keep that for anyone who set it up.
+        // New installs start on the on-device model, which needs no account.
+        providerID = defaults.string(forKey: providerKey)
+            ?? (loadedConfigs["anthropic"] != nil || KeychainStore.read(account: "anthropic") != nil ? "anthropic" : LocalModelCatalog.providerID)
         explanationLevel = defaults.object(forKey: levelKey) as? Int ?? 0
         // Older releases enabled automatic analysis by default. That setting never granted consent.
         sharingGrant = defaults.data(forKey: grantKey).flatMap { try? JSONDecoder().decode(LessonSharingGrant.self, from: $0) }
         maxConcurrency = defaults.object(forKey: concurrencyKey) as? Int ?? 2
         if let grant = sharingGrant,
-           grant.recipient != AIRecipient(providerID: providerID, baseURL: config(for: providerID).baseURL) {
+           grant.recipient != AIRecipient(providerID: providerID, baseURL: Self.recipientBaseURL(providerID, config(for: providerID))) {
             revokeLessonSharing()
         }
     }
@@ -253,6 +274,14 @@ final class AISettingsStore {
 
     var preset: AIProviderPreset { AIProviderPreset.preset(id: providerID) }
 
+    /// Where lesson text goes for the on-device provider: nowhere, whichever model runs it
+    static let onDeviceAddress = "on-device://local"
+
+    /// The address a sharing grant names for this provider's settings
+    private static func recipientBaseURL(_ id: String, _ config: AIProviderConfig) -> String {
+        AIProviderPreset.preset(id: id).wire == .onDevice ? onDeviceAddress : config.baseURL
+    }
+
     /// Settings saved by earlier versions still holding a default that is no longer documented.
     /// Only untouched defaults change; anything the learner typed in is kept.
     private static func migrated(_ configs: [String: AIProviderConfig]) -> [String: AIProviderConfig] {
@@ -277,7 +306,7 @@ final class AISettingsStore {
     }
 
     func setConfig(_ config: AIProviderConfig, for id: String) {
-        if let grant = sharingGrant, grant.recipient.providerID == id, grant.recipient.baseURL != config.baseURL {
+        if let grant = sharingGrant, grant.recipient.providerID == id, grant.recipient.baseURL != Self.recipientBaseURL(id, config) {
             revokeLessonSharing()
         }
         configs[id] = config
@@ -311,6 +340,11 @@ final class AISettingsStore {
     func resolve(id: String) -> ResolvedAIConfig? {
         let preset = AIProviderPreset.preset(id: id)
         let cfg = config(for: id)
+        if preset.wire == .onDevice {
+            guard let spec = LocalModelCatalog.spec(id: cfg.model), LocalModelStore.shared.isInstalled(spec.id) else { return nil }
+            return ResolvedAIConfig(providerID: id, providerName: preset.name, wire: .onDevice, baseURL: Self.onDeviceAddress,
+                                    model: spec.id, apiKey: "", jsonMode: true)
+        }
         let key = apiKey(for: id)
         let base = cfg.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let model = cfg.model.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -326,7 +360,7 @@ final class AISettingsStore {
 
     var summary: String {
         guard let r = resolved else { return String(localized: "未配置") }
-        return "\(r.providerName) · \(r.model)"
+        return "\(r.providerName) · \(r.localModel?.displayName ?? r.model)"
     }
 }
 

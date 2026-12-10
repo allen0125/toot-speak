@@ -37,18 +37,21 @@ enum LessonAnalyzer {
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> Lesson {
         var lesson = input
-        let estimatedChunks = max(1, Int(ceil(Double(lesson.sentences.count) / Double(chunkSize))))
+        let estimatedChunks = max(1, Int(ceil(Double(lesson.sentences.count) / Double(client.config.localModel?.notesChunkSize ?? chunkSize))))
         progress(0, estimatedChunks + 1)
 
         // Pass 1
+        let onDevice = client.config.wire == .onDevice
         let overview: Overview = try await requestJSON(client: client, system: AnalysisPrompts.overviewSystem,
                                                        user: AnalysisPrompts.overviewUser(title: lesson.title, lines: lesson.sentences),
-                                                       schema: AnalysisPrompts.overviewSchema)
+                                                       schema: onDevice ? AnalysisPrompts.overviewSchema(lineIDs: lesson.sentences.map(\.id))
+                                                                        : AnalysisPrompts.overviewSchema)
         let fixes = applyOverview(overview, to: &lesson)
         let level = levelOverride.flatMap { (1...4).contains($0) ? $0 : nil } ?? min(4, max(1, overview.level ?? 2))
 
-        // Pass 2
+        // Pass 2. Small on-device models write better notes for a few lines at a time.
         let content = lesson.contentSentences
+        let chunkSize = client.config.localModel?.notesChunkSize ?? Self.chunkSize
         let chunks = stride(from: 0, to: content.count, by: chunkSize).map { Array(content[$0..<min($0 + chunkSize, content.count)]) }
         let total = chunks.count + 1
         progress(1, total)
@@ -56,6 +59,8 @@ enum LessonAnalyzer {
         let system = AnalysisPrompts.notesSystem(level: level)
         var notes: [String: SentenceNotes] = [:]
         var finished = 1
+        // One model on one GPU: parallel requests would only queue up
+        let concurrency = client.config.wire == .onDevice ? 1 : concurrency
 
         try await withThrowingTaskGroup(of: [String: SentenceNotes].self) { group in
             var next = 0
@@ -139,11 +144,12 @@ enum LessonAnalyzer {
 
     private static func notesFor(chunk: [LessonSentence], allLines: [LessonSentence], system: String, client: AIClient) async throws -> [String: SentenceNotes] {
         let ids = chunk.map(\.id)
+        let onDevice = client.config.wire == .onDevice
         let reply: NotesReply
         do {
             reply = try await requestJSON(client: client, system: system,
                                           user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: ids),
-                                          schema: AnalysisPrompts.notesSchema)
+                                          schema: onDevice ? AnalysisPrompts.notesSchema(targetIDs: ids) : AnalysisPrompts.notesSchema)
         } catch AIError.truncated where chunk.count > 1 {
             // Output limit hit: split the chunk and try again
             let half = chunk.count / 2
@@ -159,9 +165,10 @@ enum LessonAnalyzer {
         // One retry for lines the model skipped
         let missing = chunk.filter { out[$0.id] == nil }
         if !missing.isEmpty && missing.count < chunk.count {
+            let missingIDs = missing.map(\.id)
             if let retry: NotesReply = try? await requestJSON(client: client, system: system,
-                                                              user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: missing.map(\.id)),
-                                                              schema: AnalysisPrompts.notesSchema) {
+                                                              user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: missingIDs),
+                                                              schema: onDevice ? AnalysisPrompts.notesSchema(targetIDs: missingIDs) : AnalysisPrompts.notesSchema) {
                 for raw in retry.sentences where wanted.contains(raw.id) && out[raw.id] == nil {
                     out[raw.id] = sanitize(raw)
                 }
@@ -171,8 +178,13 @@ enum LessonAnalyzer {
     }
 
     private static func sanitize(_ raw: RawNote) -> SentenceNotes {
-        let points = (raw.points ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        let speech = (raw.speech ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { cue in
+        // Small models sometimes carry JSON punctuation into the text ("…遗失”。 ],")
+        func clean(_ s: String) -> String {
+            s.replacingOccurrences(of: #"\s*\]\s*,?\s*$"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let points = (raw.points ?? []).map(clean).filter { !$0.isEmpty }
+        let speech = (raw.speech ?? []).map(clean).filter { cue in
             let label = cue.components(separatedBy: "：").first ?? ""
             return speechLabels.contains(label) && cue.contains("：")
         }

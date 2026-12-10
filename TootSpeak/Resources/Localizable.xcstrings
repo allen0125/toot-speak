@@ -42,6 +42,22 @@
         }
       }
     },
+    "%@ 校验失败，请重新下载" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ failed verification. Download it again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 校验失败，请重新下载"
+          }
+        }
+      }
+    },
     "%@ ＋ %@" : {
       "shouldTranslate" : false
     },
@@ -463,6 +479,22 @@
         }
       }
     },
+    "ModelScope 魔搭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ModelScope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ModelScope 魔搭"
+          }
+        }
+      }
+    },
     "Ollama / LM Studio（本地）" : {
       "localizations" : {
         "en" : {
@@ -804,6 +836,70 @@
         }
       }
     },
+    "下载" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载"
+          }
+        }
+      }
+    },
+    "下载失败（HTTP %lld）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download failed (HTTP %lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败（HTTP %lld）"
+          }
+        }
+      }
+    },
+    "下载开源模型到手机上运行：不需要 API Key，课程文本不会离开设备。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download an open model and run it on this device: no API key needed, and lesson text never leaves it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载开源模型到手机上运行：不需要 API Key，课程文本不会离开设备。"
+          }
+        }
+      }
+    },
+    "下载来源" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download from"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载来源"
+          }
+        }
+      }
+    },
     "不同区域是两套独立的平台，账号和 API Key 不能混用。" : {
       "localizations" : {
         "en" : {
@@ -864,6 +960,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不靠泛泛刷题，通过「盲听预热 → 逐词魔鬼听写 → 连读语法消盲 → 同速脱稿背诵 → 同义主动转述」逐课啃透你导入的英语材料，建立零翻译肌肉记忆。"
+          }
+        }
+      }
+    },
+    "两个来源的文件完全相同，下载后会逐个校验。中国大陆建议用 ModelScope。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both sources serve identical files, and each file is verified after download. In mainland China, use ModelScope."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两个来源的文件完全相同，下载后会逐个校验。中国大陆建议用 ModelScope。"
           }
         }
       }
@@ -1360,6 +1472,22 @@
         }
       }
     },
+    "删除这个模型？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this model?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这个模型？"
+          }
+        }
+      }
+    },
     "前进 5 秒" : {
       "localizations" : {
         "en" : {
@@ -1560,6 +1688,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "可用内存不足（需要约 %@ GB，当前 %@ GB）。请关闭其他 App 后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough free memory (about %1$@ GB needed, %2$@ GB available). Close other apps and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用内存不足（需要约 %@ GB，当前 %@ GB）。请关闭其他 App 后重试。"
           }
         }
       }
@@ -1948,6 +2092,22 @@
         }
       }
     },
+    "在手机上运行 · 无需 API Key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs on this device · no API key"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在手机上运行 · 无需 API Key"
+          }
+        }
+      }
+    },
     "在智谱开放平台 bigmodel.cn 创建 API Key" : {
       "localizations" : {
         "en" : {
@@ -2088,6 +2248,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字幕"
+          }
+        }
+      }
+    },
+    "存储空间不足，需要约 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough storage: about %@ needed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储空间不足，需要约 %@"
           }
         }
       }
@@ -2364,6 +2540,22 @@
         }
       }
     },
+    "将释放 %@。之后可以重新下载。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This frees %@. You can download it again later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将释放 %@。之后可以重新下载。"
+          }
+        }
+      }
+    },
     "尚无收藏词条" : {
       "localizations" : {
         "en" : {
@@ -2408,6 +2600,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "局域网内的电脑请把 localhost 换成它的 IP"
+          }
+        }
+      }
+    },
+    "已下载" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载"
           }
         }
       }
@@ -2520,6 +2728,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已收入词本"
+          }
+        }
+      }
+    },
+    "已暂停 · %lld%% · %@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused · %1$lld%% · %2$@ / %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停 · %lld%% · %@ / %@"
           }
         }
       }
@@ -3388,6 +3612,70 @@
         }
       }
     },
+    "本机内存 %@ GB · 内存不足以运行本机模型" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ GB memory · not enough for an on-device model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机内存 %@ GB · 内存不足以运行本机模型"
+          }
+        }
+      }
+    },
+    "本机内存 %@ GB · 推荐 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ GB memory · %2$@ recommended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机内存 %@ GB · 推荐 %@"
+          }
+        }
+      }
+    },
+    "本机模型 %@ 还没有下载完成，请在「AI 解析服务」中下载。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The on-device model %@ hasn’t finished downloading. Download it in Settings › AI Analysis."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机模型 %@ 还没有下载完成，请在「AI 解析服务」中下载。"
+          }
+        }
+      }
+    },
+    "本机模型（离线）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device model (offline)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机模型（离线）"
+          }
+        }
+      }
+    },
     "本机语音识别不可用：%@" : {
       "localizations" : {
         "en" : {
@@ -3400,6 +3688,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本机语音识别不可用：%@"
+          }
+        }
+      }
+    },
+    "本机运行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On device"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机运行"
           }
         }
       }
@@ -3564,6 +3868,38 @@
         }
       }
     },
+    "模型保存在本机，不会备份到 iCloud；离开 App 时下载会在后台继续。解析时请让 App 留在前台，长课文需要几分钟。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Models stay on this device and aren’t backed up to iCloud. Downloads carry on in the background. Keep the app open while it analyses: a long lesson takes a few minutes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型保存在本机，不会备份到 iCloud；离开 App 时下载会在后台继续。解析时请让 App 留在前台，长课文需要几分钟。"
+          }
+        }
+      }
+    },
+    "模拟器无法运行本机模型，请在真机上使用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device models can’t run in the Simulator. Use a real device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模拟器无法运行本机模型，请在真机上使用。"
+          }
+        }
+      }
+    },
     "模糊" : {
       "localizations" : {
         "en" : {
@@ -3660,6 +3996,22 @@
         }
       }
     },
+    "正在校验文件…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifying files…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在校验文件…"
+          }
+        }
+      }
+    },
     "正在识别语音并对齐字幕…" : {
       "localizations" : {
         "en" : {
@@ -3720,6 +4072,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此设备不支持离线英语语音识别"
+          }
+        }
+      }
+    },
+    "此设备内存不足，无法运行这个模型" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device doesn’t have enough memory for this model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备内存不足，无法运行这个模型"
           }
         }
       }
@@ -4332,6 +4700,22 @@
         }
       }
     },
+    "继续下载" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume download"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续下载"
+          }
+        }
+      }
+    },
     "继续精修" : {
       "localizations" : {
         "en" : {
@@ -4732,6 +5116,38 @@
         }
       }
     },
+    "试运行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试运行"
+          }
+        }
+      }
+    },
+    "请先下载所选模型" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download the selected model first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先下载所选模型"
+          }
+        }
+      }
+    },
     "请先填写 Base URL 和 API Key" : {
       "localizations" : {
         "en" : {
@@ -5128,6 +5544,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "达标"
+          }
+        }
+      }
+    },
+    "运行中…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行中…"
+          }
+        }
+      }
+    },
+    "运行正常 · 用时 %@ 秒 · 回复：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working · %1$@ s · reply: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行正常 · 用时 %@ 秒 · 回复：%@"
           }
         }
       }
@@ -5720,6 +6168,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏译文"
+          }
+        }
+      }
+    },
+    "需要 8 GB 内存：iPhone 15 Pro、iPhone 16 及更新机型" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs 8 GB of memory: iPhone 15 Pro, iPhone 16 and later"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 8 GB 内存：iPhone 15 Pro、iPhone 16 及更新机型"
           }
         }
       }

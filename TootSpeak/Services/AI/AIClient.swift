@@ -49,6 +49,12 @@ struct AIClient: Sendable {
     /// enforced on Anthropic (structured outputs), `json_object` mode on OpenAI-compatible APIs.
     func complete(system: String, user: String, schema: [String: Any]?) async throws -> String {
         switch config.wire {
+        case .onDevice:
+            guard let spec = config.localModel else { throw AIError.notConfigured }
+            guard LocalModelStore.isInstalled(spec) else { throw LocalLLMError.notInstalled(spec.displayName) }
+            let schemaJSON = try schema.map(SchemaText.encode)
+            return try await LocalLLMEngine.shared.complete(model: spec, directory: LocalModelStore.directory(for: spec),
+                                                            system: system, user: user, schemaJSON: schemaJSON)
         case .anthropic:
             return try await anthropicComplete(system: system, user: user, schema: schema)
         case .openAICompatible:
@@ -124,6 +130,7 @@ struct AIClient: Sendable {
     // MARK: - Models & connection test
 
     func listModels() async throws -> [String] {
+        if config.wire == .onDevice { return LocalModelCatalog.all.map(\.id) }
         let url = config.wire == .anthropic ? try anthropicEndpoint("models?limit=100") : try endpoint("models")
         var request = URLRequest(url: url)
         for (k, v) in (config.wire == .anthropic ? anthropicHeaders : openAIHeaders) {

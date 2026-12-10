@@ -1,7 +1,22 @@
 import SwiftUI
 
+/// Receives the events of the background session that downloads on-device models.
+final class TootSpeakAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == LocalModelStore.sessionIdentifier else { return completionHandler() }
+        // Creating the store reconnects to the session, which then delivers the finished downloads
+        LocalModelStore.shared.backgroundEventsCompletion = completionHandler
+    }
+
+    func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
+        Task { await LocalLLMEngine.shared.unload() }
+    }
+}
+
 @main
 struct TootSpeakApp: App {
+    @UIApplicationDelegateAdaptor(TootSpeakAppDelegate.self) private var appDelegate
     @State private var library: LibraryStore
     @State private var aiSettings: AISettingsStore
     @State private var importer: ImportCoordinator
@@ -107,6 +122,7 @@ struct MainTabShellView: View {
 ///   --import <audio path> [<transcript path>]  import a lesson from the host file system
 ///   --import-folder <path>                  import a folder tree, one collection per book folder
 ///   --scan-folder <path>                    (with --show-import) preload the import sheet with a folder
+///   --download-model <id>                   select an on-device model and start downloading it
 ///   --import-pack <path>                    import a .tootpack
 ///   --export-packs <directory>              write every collection as a .tootpack into a host folder
 @MainActor
@@ -128,6 +144,13 @@ enum DebugLaunchArguments {
             ai.setConfig(cfg, for: provider)
             if let key = value("--ai-key") { ai.setAPIKey(key, for: provider) }
             ai.providerID = provider
+        }
+        if let id = value("--download-model"), let spec = LocalModelCatalog.spec(id: id) {
+            var cfg = ai.config(for: LocalModelCatalog.providerID)
+            cfg.model = spec.id
+            ai.setConfig(cfg, for: LocalModelCatalog.providerID)
+            ai.providerID = LocalModelCatalog.providerID
+            LocalModelStore.shared.download(spec)
         }
         if let audio = value("--import") {
             let audioURL = URL(fileURLWithPath: audio)

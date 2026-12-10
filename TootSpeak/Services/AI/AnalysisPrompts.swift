@@ -63,6 +63,39 @@ enum AnalysisPrompts {
         "additionalProperties": false,
     ]
 
+    /// The overview schema for on-device models. The grammar enforces it token by token, so it can
+    /// carry what a cloud API would only be asked for in the prompt: real line ids, the five
+    /// categories and short lists, which keeps a small model from inventing ids or looping.
+    /// It leaves out `preamble_ids`: small models mark story lines as preamble, which would drop
+    /// their notes, so the import heuristics' choice stands.
+    static func overviewSchema(lineIDs: [String]) -> [String: Any] {
+        var schema = overviewSchema
+        var props = schema["properties"] as! [String: Any]
+        let lineID: [String: Any] = ["type": "string", "enum": lineIDs]
+        props["title_translation"] = text(40)
+        props["guiding_question"] = text(200)
+        props["level"] = ["type": "integer", "enum": [1, 2, 3, 4]]
+        props["preamble_ids"] = nil
+        props["text_fixes"] = ["type": "array", "maxItems": 5, "items": [
+            "type": "object",
+            "properties": ["id": lineID, "text": text(400)],
+            "required": ["id", "text"], "additionalProperties": false,
+        ]]
+        props["collocations"] = ["type": "array", "minItems": min(3, lineIDs.count), "maxItems": 10, "items": [
+            "type": "object",
+            "properties": [
+                "phrase": text(60), "ipa": text(80),
+                "category": ["type": "string", "enum": ["短语动词", "固定表达", "动名搭配", "介词短语", "句型"]],
+                "meaning": text(40), "usage": text(60), "sentence_id": lineID,
+            ],
+            "required": ["phrase", "ipa", "category", "meaning", "usage", "sentence_id"], "additionalProperties": false,
+        ]]
+        props["retelling_anchors"] = ["type": "array", "items": text(120), "minItems": 3, "maxItems": 3]
+        schema["properties"] = props
+        schema["required"] = (schema["required"] as! [String]).filter { $0 != "preamble_ids" }
+        return schema
+    }
+
     // MARK: - Pass 2: per-line study notes
 
     static func notesSystem(level: Int) -> String {
@@ -90,6 +123,35 @@ enum AnalysisPrompts {
         "全文（供理解上下文，每行：id | 原文）：\n"
             + allLines.map { "\($0.id) | \($0.text)" }.joined(separator: "\n")
             + "\n\n请为以下 \(targetIDs.count) 行写笔记：\n" + targetIDs.joined(separator: "\n")
+    }
+
+    /// A string capped in length (characters, a little above the prompt's limits): a small model can
+    /// otherwise repeat itself inside a string until it runs out of tokens. A capped string cannot
+    /// hold escapes such as \", so translations of quoted dialogue stay uncapped.
+    private static func text(_ maxLength: Int) -> [String: Any] {
+        ["type": "string", "maxLength": maxLength]
+    }
+
+    /// The notes schema for on-device models: exactly one entry per requested line, in order.
+    static func notesSchema(targetIDs: [String]) -> [String: Any] {
+        let entries: [[String: Any]] = targetIDs.map { id in
+            [
+                "type": "object",
+                "properties": [
+                    "id": ["type": "string", "const": id], "translation": ["type": "string"], "structure": text(100),
+                    "points": ["type": "array", "items": text(80), "maxItems": 3],
+                    "speech": ["type": "array", "items": text(60), "maxItems": 2],
+                ],
+                "required": ["id", "translation", "structure", "points", "speech"], "additionalProperties": false,
+            ]
+        }
+        return [
+            "type": "object",
+            "properties": ["sentences": ["type": "array", "prefixItems": entries, "items": false,
+                                         "minItems": entries.count, "maxItems": entries.count]],
+            "required": ["sentences"],
+            "additionalProperties": false,
+        ]
     }
 
     nonisolated(unsafe) static let notesSchema: [String: Any] = [

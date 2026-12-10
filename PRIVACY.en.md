@@ -28,6 +28,8 @@ API keys are stored in the system Keychain. When fetching models, testing the co
 
 Before choosing a service, read its data processing terms, including whether it keeps requests, for how long and how to delete them. Withdrawing permission in the app stops further lesson text from being sent. For content a recipient has already received, ask for deletion through that service's account or privacy channels.
 
+You can also choose the on-device model. The app downloads open model files from Hugging Face or ModelScope, whichever you choose, and the analysis runs entirely on your device: lesson text is not sent anywhere, so no consent is needed. While downloading, the site can see network information such as your IP address and which files are downloaded. Model files are not backed up to iCloud, and you can delete them in Settings › AI Analysis.
+
 ## Sharing and deletion
 
 An exported course pack contains the collection and lesson names, lesson audio, transcripts, timings and any analysis notes. You decide where the file is stored and who it is shared with. Course packs contain no API keys, practice recordings or personal study progress.
