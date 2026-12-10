@@ -478,6 +478,13 @@ struct HomeLibraryView: View {
                         } else if let phase {
                             Text("· \(phase.label)")
                                 .foregroundStyle(phase.isActive ? Color.secondary : GlassPalette.roseQuartz)
+                            if let live = importer.liveAnalysis(for: lesson.id) {
+                                TimelineView(.periodic(from: live.startedAt, by: 1)) { context in
+                                    if let left = AnalysisLiveView.remaining(live, at: context.date) {
+                                        Text("· \(left)").monospacedDigit()
+                                    }
+                                }
+                            }
                         } else if !lesson.hasStudyNotes {
                             Text("· 待 AI 解析").foregroundStyle(.tertiary)
                         }

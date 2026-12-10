@@ -1504,6 +1504,22 @@
         }
       }
     },
+    "剩余约 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余约 %@"
+          }
+        }
+      }
+    },
     "加入已有合集 · %lld 课" : {
       "localizations" : {
         "en" : {
@@ -1592,6 +1608,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "单句循环留白"
+          }
+        }
+      }
+    },
+    "即将完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "almost done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将完成"
           }
         }
       }
@@ -4012,6 +4044,38 @@
         }
       }
     },
+    "正在解析第 %lld 句" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analysing line %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解析第 %lld 句"
+          }
+        }
+      }
+    },
+    "正在解析第 %lld–%lld 句" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analysing lines %1$lld–%2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解析第 %lld–%lld 句"
+          }
+        }
+      }
+    },
     "正在识别语音并对齐字幕…" : {
       "localizations" : {
         "en" : {
@@ -4056,6 +4120,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取文件夹…"
+          }
+        }
+      }
+    },
+    "正在通读全文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the whole text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在通读全文"
           }
         }
       }

@@ -42,6 +42,8 @@ final class ImportCoordinator {
     }
 
     private(set) var phases: [String: Phase] = [:]
+    /// Analyses running now, with what the AI is writing
+    private(set) var live: [String: LiveAnalysis] = [:]
     private(set) var lastMessage: String?
     /// Non-error outcome to show once (e.g. a course pack was imported)
     var notice: String?
@@ -68,6 +70,10 @@ final class ImportCoordinator {
 
     func phase(for lessonID: String) -> Phase? {
         phases[lessonID]
+    }
+
+    func liveAnalysis(for lessonID: String) -> LiveAnalysis? {
+        live[lessonID]
     }
 
     // MARK: - Public entry points
@@ -422,15 +428,27 @@ final class ImportCoordinator {
         }
         phases[id] = .analyzing(done: 0, total: 1)
         let level = ai.explanationLevel == 0 ? nil : ai.explanationLevel
+        let liveState = LiveAnalysis()
+        live[id] = liveState
+        // The reply streams in token by token: keep the events in order on the way to the main actor
+        let (events, sink) = AsyncStream.makeStream(of: LessonAnalyzer.LiveEvent.self)
+        let consumer = Task { @MainActor in
+            for await event in events { liveState.apply(event) }
+        }
+        // The on-device model stops when the app leaves the foreground, so keep the screen on
+        let keepAwake = config.wire == .onDevice && !UIApplication.shared.isIdleTimerDisabled
+        if keepAwake { UIApplication.shared.isIdleTimerDisabled = true }
         do {
             let client = AIClient(config: config, send: { [ai] request in
                 try await ai.sendLessonRequest(request, grantID: grantID)
             })
             let analyzed = try await LessonAnalyzer.analyze(lesson, client: client, levelOverride: level,
-                                                            concurrency: ai.maxConcurrency) { [weak self] done, total in
+                                                            concurrency: ai.maxConcurrency,
+                                                            live: { sink.yield($0) }) { [weak self] done, total in
                 Task { @MainActor in
                     guard case .analyzing = self?.phases[id] else { return }
                     self?.phases[id] = .analyzing(done: done, total: total)
+                    liveState.setProgress(done: done, total: total)
                 }
             }
             // Keep timings that may have changed while the AI was working
@@ -449,5 +467,9 @@ final class ImportCoordinator {
         } catch {
             phases[id] = .failed(String(localized: "解析失败：\(error.localizedDescription)"))
         }
+        sink.finish()
+        consumer.cancel()
+        live[id] = nil
+        if keepAwake { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }

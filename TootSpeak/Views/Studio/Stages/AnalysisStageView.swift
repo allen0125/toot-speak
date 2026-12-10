@@ -19,6 +19,9 @@ struct AnalysisStageView: View {
     @State private var translationTargetText: String = ""
     /// Inline translation of the current sentence is revealed on demand (think first, then check)
     @State private var revealTranslation = false
+    /// The learner asked for the analysis here, so bring its live view into sight when it starts
+    /// (as for a lesson with no notes yet, where the analysis is all there is to wait for)
+    @State private var analysisRequestedHere = false
 
     var body: some View {
         let prog = activity.progress(for: lesson.id)
@@ -26,109 +29,127 @@ struct AnalysisStageView: View {
         let focusedID = audio.focusedSentenceID ?? lesson.contentSentences.first?.id
         let missedSet = Set(prog.missedWords)
 
-        VStack(alignment: .leading, spacing: 26) {
-            // 1. Apple Music Live-Lyrics Style Flowing Literary Passage (Zero Box Clutter!)
-            VStack(alignment: .leading, spacing: 22) {
-                ForEach(lesson.contentSentences) { sentence in
-                    let isCurrent = (focusedID == sentence.id)
+        let liveAnalysis = importer.liveAnalysis(for: lesson.id)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .top, spacing: 4) {
-                            Button {
-                                audio.playSentence(sentence)
-                            } label: {
-                                Image(systemName: "play.circle")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(isCurrent ? .primary : .secondary)
-                                    .padding(.top, 2)
-                                    .frame(width: 44, height: 44, alignment: .top)
-                                    .contentShape(Rectangle())
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: 26) {
+                // 0. A running analysis leads the page: its notes are what the learner is waiting for
+                if let liveAnalysis, let phase = importer.phase(for: lesson.id) {
+                    AnalysisLiveView(lesson: lesson, live: liveAnalysis, label: phase.label)
+                        .id(Self.liveAnalysisID)
+                        .transition(.opacity)
+                }
+
+                // 1. Apple Music Live-Lyrics Style Flowing Literary Passage (Zero Box Clutter!)
+                VStack(alignment: .leading, spacing: 22) {
+                    ForEach(lesson.contentSentences) { sentence in
+                        let isCurrent = (focusedID == sentence.id)
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .top, spacing: 4) {
+                                Button {
+                                    audio.playSentence(sentence)
+                                } label: {
+                                    Image(systemName: "play.circle")
+                                        .font(.system(size: 22))
+                                        .foregroundStyle(isCurrent ? .primary : .secondary)
+                                        .padding(.top, 2)
+                                        .frame(width: 44, height: 44, alignment: .top)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("播放本句，\(sentence.text)")
+                                .accessibilityIdentifier("analysis.play.\(sentence.id)")
+
+                                if isCurrent {
+                                    // Active sentence: Tappable individual words at full luminance
+                                    tappableActiveSentence(sentence: sentence, missedWords: missedSet)
+                                } else {
+                                    // Receded surrounding sentences: Calm, breathable literary flow
+                                    Text(sentence.text)
+                                        .font(.system(size: 19, weight: .regular, design: .serif))
+                                        .foregroundStyle(.primary.opacity(0.38))
+                                        .lineSpacing(4)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            withAnimation(.easeInOut(duration: 0.2)) {
+                                                audio.playSentence(sentence)
+                                            }
+                                        }
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("播放本句，\(sentence.text)")
-                            .accessibilityIdentifier("analysis.play.\(sentence.id)")
 
                             if isCurrent {
-                                // Active sentence: Tappable individual words at full luminance
-                                tappableActiveSentence(sentence: sentence, missedWords: missedSet)
-                            } else {
-                                // Receded surrounding sentences: Calm, breathable literary flow
-                                Text(sentence.text)
-                                    .font(.system(size: 19, weight: .regular, design: .serif))
-                                    .foregroundStyle(.primary.opacity(0.38))
-                                    .lineSpacing(4)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
-                                            audio.playSentence(sentence)
-                                        }
-                                    }
+                                if let notes = sentence.notes {
+                                    sentenceNotesView(notes)
+                                } else {
+                                    fallbackHints(for: sentence)
+                                }
+
+                                // Word inspector opens right under the sentence it belongs to
+                                if let word = inspectedWord {
+                                    minimalWordInspector(word: word)
+                                        .padding(.top, 4)
+                                        .transition(.opacity)
+                                }
                             }
                         }
-
-                        if isCurrent {
-                            if let notes = sentence.notes {
-                                sentenceNotesView(notes)
-                            } else {
-                                fallbackHints(for: sentence)
-                            }
-
-                            // Word inspector opens right under the sentence it belongs to
-                            if let word = inspectedWord {
-                                minimalWordInspector(word: word)
-                                    .padding(.top, 4)
-                                    .transition(.opacity)
-                            }
-                        }
+                        .id(sentence.id)
+                        .animation(.easeInOut(duration: 0.22), value: isCurrent)
                     }
-                    .id(sentence.id)
-                    .animation(.easeInOut(duration: 0.22), value: isCurrent)
+                }
+                .padding(.horizontal, 4)
+
+                // 2. Clean Glossary Sheet at Bottom of Passage
+                if !lesson.collocations.isEmpty {
+                    collocationSheet(lesson.collocations)
+                } else if !lesson.keyExpressions.isEmpty {
+                    keyExpressionSheet
+                }
+
+                if liveAnalysis == nil && (!lesson.hasStudyNotes || importer.phase(for: lesson.id)?.isActive == true) {
+                    aiAnalysisStatus(importer.phase(for: lesson.id))
+                }
+
+                HStack {
+                    Text("轻触句子播放 · 轻触高亮句单词查词")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                    Spacer()
+                    GlassActionButton(title: "进入背诵", icon: "arrow.right", prominent: true) {
+                        activity.markAnalysisCompleted(lessonID: lesson.id)
+                        onProceedToRecitation()
+                    }
+                }
+                .padding(.horizontal, 4)
+            }
+            .sheet(isPresented: $showingSystemDict) {
+                if let word = inspectedWord {
+                    SystemDictionarySheet(term: word)
                 }
             }
-            .padding(.horizontal, 4)
-
-            // 2. Clean Glossary Sheet at Bottom of Passage
-            if !lesson.collocations.isEmpty {
-                collocationSheet(lesson.collocations)
-            } else if !lesson.keyExpressions.isEmpty {
-                keyExpressionSheet
+            .translationPresentation(isPresented: $showingTranslation, text: translationTargetText)
+            .lessonSharingAlert($sharingPrompt, ai: ai)
+            .onChange(of: audio.focusedSentenceID) { _, _ in
+                inspectedWord = nil
+                revealTranslation = false
             }
-
-            if !lesson.hasStudyNotes {
-                aiAnalysisPrompt
+            .animation(.easeInOut(duration: 0.3), value: liveAnalysis != nil)
+            .onChange(of: liveAnalysis != nil) { _, running in
+                guard running, analysisRequestedHere || !lesson.hasStudyNotes else { return }
+                analysisRequestedHere = false
+                withAnimation(.easeInOut(duration: 0.4)) { proxy.scrollTo(Self.liveAnalysisID, anchor: .top) }
             }
-
-            HStack {
-                Text("轻触句子播放 · 轻触高亮句单词查词")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
-                Spacer()
-                GlassActionButton(title: "进入背诵", icon: "arrow.right", prominent: true) {
-                    activity.markAnalysisCompleted(lessonID: lesson.id)
-                    onProceedToRecitation()
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-        .sheet(isPresented: $showingSystemDict) {
-            if let word = inspectedWord {
-                SystemDictionarySheet(term: word)
-            }
-        }
-        .translationPresentation(isPresented: $showingTranslation, text: translationTargetText)
-        .lessonSharingAlert($sharingPrompt, ai: ai)
-        .onChange(of: audio.focusedSentenceID) { _, _ in
-            inspectedWord = nil
-            revealTranslation = false
         }
     }
 
+    private static let liveAnalysisID = "analysis.live"
+
     // MARK: - AI analysis entry point (lessons without notes)
 
-    private var aiAnalysisPrompt: some View {
-        let phase = importer.phase(for: lesson.id)
-        return HStack(spacing: 10) {
+    private func aiAnalysisStatus(_ phase: ImportCoordinator.Phase?) -> some View {
+        HStack(spacing: 10) {
             Image(systemName: "sparkles")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
@@ -163,7 +184,10 @@ struct AnalysisStageView: View {
     }
 
     private func requestAnalysis() {
-        LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) { importer.analyze(lesson.id, grantID: $0) }
+        LessonSharingPrompt.request(from: ai, prompt: $sharingPrompt) {
+            analysisRequestedHere = true
+            importer.analyze(lesson.id, grantID: $0)
+        }
     }
 
     // MARK: - Sentence Notes (structure · usage · connected speech · translation)

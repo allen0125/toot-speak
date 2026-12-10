@@ -47,8 +47,10 @@ actor LocalLLMEngine {
     // MARK: - Public API
 
     /// One system + user turn. `schemaJSON` (a JSON Schema) constrains the reply to JSON matching it.
+    /// `onStream` receives the reply as it is written.
     func complete(model: LocalModelSpec, directory: URL, system: String, user: String,
-                  schemaJSON: String?, maxTokens: Int = 4096) async throws -> String {
+                  schemaJSON: String?, maxTokens: Int = 4096,
+                  onStream: (@Sendable (AIStreamEvent) -> Void)? = nil) async throws -> String {
         #if targetEnvironment(simulator)
         throw LocalLLMError.unsupportedEnvironment
         #else
@@ -58,12 +60,14 @@ actor LocalLLMEngine {
 
         // iOS denies GPU work in the background: wait for the foreground, and start over if the
         // app was sent to the background mid-reply.
+        let onText: (@Sendable (String) -> Void)? = onStream.map { report in { @Sendable text in report(.text(text)) } }
         while true {
             await AppForegroundGate.shared.waitUntilActive()
             let generation = AppForegroundGate.shared.generation
+            onStream?(.started)
             let result = try await Self.generate(container: current.container, guided: current.guided,
                                                  system: system, user: user, schemaJSON: schemaJSON,
-                                                 maxTokens: maxTokens,
+                                                 maxTokens: maxTokens, onText: onText,
                                                  shouldContinue: { AppForegroundGate.shared.isActive(generation: generation) })
             if let result { return result }
         }
@@ -146,6 +150,7 @@ actor LocalLLMEngine {
     /// Returns nil when `shouldContinue` stopped the run early.
     private static func generate(container: ModelContainer, guided: GuidedResources, system: String, user: String,
                                  schemaJSON: String?, maxTokens: Int,
+                                 onText: (@Sendable (String) -> Void)?,
                                  shouldContinue: @escaping @Sendable () -> Bool) async throws -> String? {
         try await container.perform { context in
             let userInput = UserInput(
@@ -166,6 +171,7 @@ actor LocalLLMEngine {
                         logitSampler: parameters.sampler()
                     ) { delta in
                         output += delta
+                        onText?(delta)
                         if Task.isCancelled || !shouldContinue() { stopped = true; return false }
                         return true
                     }
@@ -178,7 +184,7 @@ actor LocalLLMEngine {
                 let stream = try MLXLMCommon.generate(input: input, parameters: params, context: context)
                 for await item in stream {
                     if Task.isCancelled || !shouldContinue() { stopped = true; break }
-                    if let chunk = item.chunk { output += chunk }
+                    if let chunk = item.chunk { output += chunk; onText?(chunk) }
                 }
             }
             Memory.clearCache()

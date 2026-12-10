@@ -28,12 +28,20 @@ enum LessonAnalyzer {
         var points: [String]?; var speech: [String]?
     }
 
+    /// What the requests are writing, for a live view. Step 0 is the overview, step n the n-th notes chunk.
+    enum LiveEvent: Sendable {
+        /// A request began (again, after a split, a retry or an interruption): its text starts over
+        case started(step: Int, lineIDs: [String])
+        case text(step: Int, String)
+    }
+
     /// `progress(done, total)` counts finished requests (overview + chunks).
     static func analyze(
         _ input: Lesson,
         client: AIClient,
         levelOverride: Int?,
         concurrency: Int,
+        live: (@Sendable (LiveEvent) -> Void)? = nil,
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> Lesson {
         var lesson = input
@@ -42,7 +50,8 @@ enum LessonAnalyzer {
 
         // Pass 1
         let onDevice = client.config.wire == .onDevice
-        let overview: Overview = try await requestJSON(client: client, system: AnalysisPrompts.overviewSystem,
+        let overview: Overview = try await requestJSON(client: streaming(client, step: 0, lineIDs: [], live: live),
+                                                       system: AnalysisPrompts.overviewSystem,
                                                        user: AnalysisPrompts.overviewUser(title: lesson.title, lines: lesson.sentences),
                                                        schema: onDevice ? AnalysisPrompts.overviewSchema(lineIDs: lesson.sentences.map(\.id))
                                                                         : AnalysisPrompts.overviewSchema)
@@ -68,8 +77,9 @@ enum LessonAnalyzer {
                 guard next < chunks.count else { return }
                 let chunk = chunks[next]
                 next += 1
+                let step = next
                 group.addTask {
-                    try await notesFor(chunk: chunk, allLines: allLines, system: system, client: client)
+                    try await notesFor(chunk: chunk, allLines: allLines, system: system, client: client, step: step, live: live)
                 }
             }
             for _ in 0..<max(1, min(concurrency, chunks.count)) { launch() }
@@ -142,19 +152,34 @@ enum LessonAnalyzer {
 
     // MARK: - Pass 2
 
-    private static func notesFor(chunk: [LessonSentence], allLines: [LessonSentence], system: String, client: AIClient) async throws -> [String: SentenceNotes] {
+    /// Tags a request's stream events with its step and lines
+    private static func streaming(_ client: AIClient, step: Int, lineIDs: [String],
+                                  live: (@Sendable (LiveEvent) -> Void)?) -> AIClient {
+        guard let live else { return client }
+        var tagged = client
+        tagged.onStream = { event in
+            switch event {
+            case .started: live(.started(step: step, lineIDs: lineIDs))
+            case .text(let text): live(.text(step: step, text))
+            }
+        }
+        return tagged
+    }
+
+    private static func notesFor(chunk: [LessonSentence], allLines: [LessonSentence], system: String, client: AIClient,
+                                 step: Int, live: (@Sendable (LiveEvent) -> Void)?) async throws -> [String: SentenceNotes] {
         let ids = chunk.map(\.id)
         let onDevice = client.config.wire == .onDevice
         let reply: NotesReply
         do {
-            reply = try await requestJSON(client: client, system: system,
+            reply = try await requestJSON(client: streaming(client, step: step, lineIDs: ids, live: live), system: system,
                                           user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: ids),
                                           schema: onDevice ? AnalysisPrompts.notesSchema(targetIDs: ids) : AnalysisPrompts.notesSchema)
         } catch AIError.truncated where chunk.count > 1 {
             // Output limit hit: split the chunk and try again
             let half = chunk.count / 2
-            let a = try await notesFor(chunk: Array(chunk[..<half]), allLines: allLines, system: system, client: client)
-            let b = try await notesFor(chunk: Array(chunk[half...]), allLines: allLines, system: system, client: client)
+            let a = try await notesFor(chunk: Array(chunk[..<half]), allLines: allLines, system: system, client: client, step: step, live: live)
+            let b = try await notesFor(chunk: Array(chunk[half...]), allLines: allLines, system: system, client: client, step: step, live: live)
             return a.merging(b) { x, _ in x }
         }
         var out: [String: SentenceNotes] = [:]
@@ -166,7 +191,8 @@ enum LessonAnalyzer {
         let missing = chunk.filter { out[$0.id] == nil }
         if !missing.isEmpty && missing.count < chunk.count {
             let missingIDs = missing.map(\.id)
-            if let retry: NotesReply = try? await requestJSON(client: client, system: system,
+            if let retry: NotesReply = try? await requestJSON(client: streaming(client, step: step, lineIDs: missingIDs, live: live),
+                                                              system: system,
                                                               user: AnalysisPrompts.notesUser(allLines: allLines, targetIDs: missingIDs),
                                                               schema: onDevice ? AnalysisPrompts.notesSchema(targetIDs: missingIDs) : AnalysisPrompts.notesSchema) {
                 for raw in retry.sentences where wanted.contains(raw.id) && out[raw.id] == nil {

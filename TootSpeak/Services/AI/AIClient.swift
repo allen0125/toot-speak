@@ -24,11 +24,20 @@ enum AIError: LocalizedError {
     }
 }
 
+/// What a request reports while it runs. Only the on-device model streams text so far.
+enum AIStreamEvent: Sendable {
+    /// The request began, or began again (after the app returned to the foreground): text starts over
+    case started
+    case text(String)
+}
+
 /// Minimal HTTP client for the two wire formats. No SDKs: Swift has no official Anthropic SDK,
 /// and every other vendor speaks the OpenAI Chat Completions format.
 struct AIClient: Sendable {
     let config: ResolvedAIConfig
     var send: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { try await AIClient.session.data(for: $0) }
+    /// Receives each request's progress (see `AIStreamEvent`)
+    var onStream: (@Sendable (AIStreamEvent) -> Void)?
 
     private static let session = makeSession()
 
@@ -54,10 +63,13 @@ struct AIClient: Sendable {
             guard LocalModelStore.isInstalled(spec) else { throw LocalLLMError.notInstalled(spec.displayName) }
             let schemaJSON = try schema.map(SchemaText.encode)
             return try await LocalLLMEngine.shared.complete(model: spec, directory: LocalModelStore.directory(for: spec),
-                                                            system: system, user: user, schemaJSON: schemaJSON)
+                                                            system: system, user: user, schemaJSON: schemaJSON,
+                                                            onStream: onStream)
         case .anthropic:
+            onStream?(.started)
             return try await anthropicComplete(system: system, user: user, schema: schema)
         case .openAICompatible:
+            onStream?(.started)
             do {
                 return try await openAIComplete(system: system, user: user, json: schema != nil && config.jsonMode)
             } catch AIError.http(let status, let message) where status == 400 && message.lowercased().contains("response_format") {
