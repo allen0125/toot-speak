@@ -13,6 +13,9 @@ import Foundation
 ///     Vocabulary   v.<vocabulary ID>         payload: VocabularyItem JSON
 ///     DayLog       d.<deviceID>.<yyyy-MM-dd> payload: DailyActivityLog JSON, one per device and day
 ///     Settings     settings                  theme, glassFrost, dailyGoalMinutes
+///
+/// Lessons point at their collection and audio at its lesson through `parent`, so a collection and
+/// everything under it can be shared with one `CKShare` on the collection record (CourseShareCenter).
 enum SyncItem: Hashable, Sendable {
     case collection(String)
     case lesson(String)
@@ -99,6 +102,8 @@ enum SyncItem: Hashable, Sendable {
 final class SyncMetadata {
     private let directory: URL
     private var systemFields: [String: Data] = [:]
+    /// Audio records whose next save only adds the parent reference, without uploading the audio again
+    private var parentOnly: Set<String> = []
     private var dirty = false
 
     init(directory: URL) {
@@ -108,10 +113,15 @@ final class SyncMetadata {
            let decoded = try? PropertyListDecoder().decode([String: Data].self, from: data) {
             systemFields = decoded
         }
+        if let data = try? Data(contentsOf: parentOnlyFile),
+           let decoded = try? JSONDecoder().decode(Set<String>.self, from: data) {
+            parentOnly = decoded
+        }
     }
 
     private var stateFile: URL { directory.appendingPathComponent("engine-state.json") }
     private var fieldsFile: URL { directory.appendingPathComponent("record-fields.plist") }
+    private var parentOnlyFile: URL { directory.appendingPathComponent("parent-only.json") }
     /// Lesson JSON written out for upload as an asset
     var outbox: URL { directory.appendingPathComponent("Outbox", isDirectory: true) }
 
@@ -150,11 +160,29 @@ final class SyncMetadata {
 
     func forget(_ recordName: String) {
         if systemFields.removeValue(forKey: recordName) != nil { dirty = true }
+        clearParentOnly(recordName)
+    }
+
+    func hasServerCopy(_ recordName: String) -> Bool {
+        systemFields[recordName] != nil
+    }
+
+    func markParentOnly(_ recordName: String) {
+        if parentOnly.insert(recordName).inserted { dirty = true }
+    }
+
+    func isParentOnly(_ recordName: String) -> Bool {
+        parentOnly.contains(recordName)
+    }
+
+    func clearParentOnly(_ recordName: String) {
+        if parentOnly.remove(recordName) != nil { dirty = true }
     }
 
     /// Forgets the server copies of all records but keeps the engine's state (account switched, zone gone).
     func forgetRecords() {
         systemFields = [:]
+        parentOnly = []
         dirty = true
     }
 
@@ -165,9 +193,11 @@ final class SyncMetadata {
     /// Drops everything known about the server (sync turned off).
     func reset() {
         systemFields = [:]
+        parentOnly = []
         dirty = false
         try? FileManager.default.removeItem(at: stateFile)
         try? FileManager.default.removeItem(at: fieldsFile)
+        try? FileManager.default.removeItem(at: parentOnlyFile)
         clearOutbox()
     }
 
@@ -179,6 +209,7 @@ final class SyncMetadata {
     func flush() {
         guard dirty, let data = try? PropertyListEncoder().encode(systemFields) else { return }
         try? data.write(to: fieldsFile, options: .atomic)
+        if let ids = try? JSONEncoder().encode(parentOnly) { try? ids.write(to: parentOnlyFile, options: .atomic) }
         dirty = false
     }
 }

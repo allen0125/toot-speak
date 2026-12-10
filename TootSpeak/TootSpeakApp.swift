@@ -2,11 +2,13 @@ import SwiftUI
 
 @main
 struct TootSpeakApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var library: LibraryStore
     @State private var aiSettings: AISettingsStore
     @State private var importer: ImportCoordinator
     @State private var activityStore: StudyActivityStore
     @State private var cloudSync: CloudSyncEngine
+    @State private var shareCenter: CourseShareCenter
     @State private var audioEngine = AudioEngine()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -17,8 +19,14 @@ struct TootSpeakApp: App {
         _library = State(initialValue: library)
         _aiSettings = State(initialValue: ai)
         _activityStore = State(initialValue: activity)
-        _importer = State(initialValue: ImportCoordinator(library: library, ai: ai))
-        _cloudSync = State(initialValue: CloudSyncEngine(library: library, activity: activity))
+        let importer = ImportCoordinator(library: library, ai: ai)
+        let cloudSync = CloudSyncEngine(library: library, activity: activity)
+        let shareCenter = CourseShareCenter(library: library, importer: importer, sync: cloudSync)
+        _importer = State(initialValue: importer)
+        _cloudSync = State(initialValue: cloudSync)
+        _shareCenter = State(initialValue: shareCenter)
+        // iCloud share links opened from Messages, Mail, …
+        ShareInvitationInbox.shared.handler = { shareCenter.receive($0) }
     }
 
     var body: some Scene {
@@ -29,10 +37,15 @@ struct TootSpeakApp: App {
                 .environment(importer)
                 .environment(activityStore)
                 .environment(cloudSync)
+                .environment(shareCenter)
                 .environment(audioEngine)
                 .task {
                     #if DEBUG
                     await DebugLaunchArguments.apply(library: library, ai: aiSettings, importer: importer)
+                    if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-shared-import"),
+                       i + 1 < ProcessInfo.processInfo.arguments.count {
+                        shareCenter.previewIncoming(ProcessInfo.processInfo.arguments[i + 1])
+                    }
                     #endif
                 }
                 // A .tootpack opened from Files, AirDrop or another app
@@ -40,11 +53,20 @@ struct TootSpeakApp: App {
                     guard url.isFileURL, url.pathExtension.lowercased() == CoursePack.fileExtension else { return }
                     Task { await importer.importPack(url) }
                 }
+                .sheet(isPresented: Binding(get: { shareCenter.incoming != nil },
+                                            set: { if !$0 { shareCenter.dismissIncoming() } })) {
+                    SharedImportSheet()
+                        .environment(shareCenter)
+                        .presentationDetents([.height(320)])
+                        .presentationBackground(.ultraThinMaterial)
+                }
                 .preferredColorScheme(activityStore.selectedTheme.preferredColorScheme)
                 .environment(\.atmosphereTheme, activityStore.selectedTheme)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { cloudSync.syncNow() }
+            guard phase == .active else { return }
+            cloudSync.syncNow()
+            Task { await shareCenter.leaveRemainingShares() }
         }
     }
 }
@@ -109,6 +131,9 @@ struct MainTabShellView: View {
 ///   --scan-folder <path>                    (with --show-import) preload the import sheet with a folder
 ///   --import-pack <path>                    import a .tootpack
 ///   --export-packs <directory>              write every collection as a .tootpack into a host folder
+///   --share-link <collectionID|first>        open the iCloud link sheet of a collection
+///   --preview-shared-import <phase>          show the shared-import sheet in a phase
+///                                           (joining|listing|downloading|finished|failed), without CloudKit
 @MainActor
 enum DebugLaunchArguments {
     static func apply(library: LibraryStore, ai: AISettingsStore, importer: ImportCoordinator) async {
