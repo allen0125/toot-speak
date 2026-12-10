@@ -41,6 +41,7 @@ struct TootSpeakApp: App {
                     Task { await importer.importPack(url) }
                 }
                 .preferredColorScheme(activityStore.selectedTheme.preferredColorScheme)
+                .environment(\.atmosphereTheme, activityStore.selectedTheme)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }
