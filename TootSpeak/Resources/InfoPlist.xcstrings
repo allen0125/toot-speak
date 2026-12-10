@@ -1,0 +1,83 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "shouldTranslate" : false
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - NSLocalNetworkUsageDescription",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects to the model server you set in AI settings on your local network, such as Ollama on your computer, to test the connection and write lesson notes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接你在 AI 设置中指定的局域网模型服务，例如电脑上的 Ollama，用来测试连接和生成课文笔记。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - NSMicrophoneUsageDescription",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records your voice in the Recitation and Retelling stages so you can compare it with the original. Recordings stay on this device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于原速背诵与主动转述阶段的语音录制及原音对比，音频仅存储于您的设备本地。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Privacy - NSSpeechRecognitionUsageDescription",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recognises English speech in imported audio on this device to time the transcript, or to write one when there is none. Audio is not uploaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在本机识别导入音频中的英语语音，用来校准字幕时间轴或在没有字幕时生成文本。音频不会上传。"
+          }
+        }
+      }
+    },
+    "Toot Speak 课程包" : {
+      "comment" : "Document type name of .tootpack files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toot Speak Course Pack"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toot Speak 课程包"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

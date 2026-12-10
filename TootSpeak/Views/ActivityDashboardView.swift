@@ -107,7 +107,7 @@ struct ActivityDashboardView: View {
                 Divider().opacity(0.18)
 
                 HStack {
-                    metricColumn(value: "\(activity.currentStreakDays) 天", label: "当前连续")
+                    metricColumn(value: String(localized: "\(activity.currentStreakDays) 天"), label: "当前连续")
                     Spacer()
                     metricColumn(value: "\(activity.totalStudyMinutesAllTime) m", label: "累计时长")
                     Spacer()
@@ -119,7 +119,7 @@ struct ActivityDashboardView: View {
         }
     }
 
-    private func metricColumn(value: String, label: String) -> some View {
+    private func metricColumn(value: String, label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
@@ -221,15 +221,18 @@ struct ActivityDashboardView: View {
                 Text("五阶投入分布")
                     .font(.system(size: 14, weight: .semibold))
 
+                // A grid so the bars start together however long the stage names are
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 16) {
                 ForEach(LearningStage.allCases) { stage in
                     let mins = activity.stageTotalMinutes(stage)
                     let ratio = CGFloat(mins) / CGFloat(maxMinutes)
 
-                    HStack(spacing: 14) {
+                    GridRow {
                         Text(stage.shortTitle)
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
-                            .frame(width: 58, alignment: .leading)
+                            .lineLimit(1)
+                            .fixedSize()
 
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
@@ -246,6 +249,7 @@ struct ActivityDashboardView: View {
                             .foregroundStyle(.secondary)
                             .frame(width: 44, alignment: .trailing)
                     }
+                }
                 }
             }
         }

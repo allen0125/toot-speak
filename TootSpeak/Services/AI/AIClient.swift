@@ -12,14 +12,14 @@ enum AIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return "还没有配置 AI 服务，请在「设置 › AI 解析服务」中填写。"
-        case .permissionRequired: return "课程文本共享授权已失效。请重新选择 AI 解析。"
-        case .badURL(let s): return "Base URL 无效：\(s)"
-        case let .http(status, message): return "服务返回 \(status)：\(message)"
-        case .emptyResponse: return "AI 没有返回内容"
-        case .refused(let why): return "AI 拒绝了这次请求\(why.isEmpty ? "" : "（\(why)）")"
-        case .truncated: return "AI 输出被截断"
-        case .invalidJSON(let why): return "AI 返回的不是合法的 JSON：\(why)"
+        case .notConfigured: return String(localized: "还没有配置 AI 服务，请在「设置 › AI 解析服务」中填写。")
+        case .permissionRequired: return String(localized: "课程文本共享授权已失效。请重新选择 AI 解析。")
+        case .badURL(let s): return String(localized: "Base URL 无效：\(s)")
+        case let .http(status, message): return String(localized: "服务返回 \(status)：\(message)")
+        case .emptyResponse: return String(localized: "AI 没有返回内容")
+        case .refused(let why): return why.isEmpty ? String(localized: "AI 拒绝了这次请求") : String(localized: "AI 拒绝了这次请求（\(why)）")
+        case .truncated: return String(localized: "AI 输出被截断")
+        case .invalidJSON(let why): return String(localized: "AI 返回的不是合法的 JSON：\(why)")
         }
     }
 }

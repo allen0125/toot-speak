@@ -9,6 +9,15 @@ struct RecitationStageView: View {
         case initials = "首字母"
         case fullBlind = "全盲"
         case fullText = "原文"
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .halfSkeleton: return "骨架"
+            case .initials: return "首字母"
+            case .fullBlind: return "全盲"
+            case .fullText: return "原文"
+            }
+        }
     }
 
     @Environment(StudyActivityStore.self) private var activity
@@ -43,9 +52,11 @@ struct RecitationStageView: View {
                                 clozeMode = mode
                             }
                         } label: {
-                            Text(mode.rawValue)
+                            Text(mode.title)
                                 .font(.system(size: 12, weight: selected ? .semibold : .regular))
                                 .foregroundStyle(selected ? .primary : .secondary)
+                                .lineLimit(1)
+                                .fixedSize()
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
                                 .background(
@@ -123,7 +134,7 @@ struct RecitationStageView: View {
                                 .fill(shadowRecorder.isRecording ? GlassPalette.roseQuartz : GlassPalette.celadon)
                                 .frame(width: 8, height: 8)
                             Text(shadowRecorder.isRecording
-                                 ? String(format: "录音中 %.0fs", shadowRecorder.recordedDuration)
+                                 ? "录音中 \(Int(shadowRecorder.recordedDuration.rounded()))s"
                                  : "脱稿录音比对")
                                 .font(.system(size: 13, weight: .semibold))
                         }

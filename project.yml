@@ -28,12 +28,18 @@ targets:
           - "**/*.md"
       - path: PRIVACY.md
         buildPhase: resources
+      - path: PRIVACY.en.md
+        buildPhase: resources
     resources:
       - path: TootSpeak/Resources
     info:
       path: TootSpeak/Info.plist
       properties:
         CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
+        # The UI follows the system language: Simplified Chinese, otherwise English (the development region)
+        CFBundleLocalizations:
+          - en
+          - zh-Hans
         LSApplicationCategoryType: public.app-category.education
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"

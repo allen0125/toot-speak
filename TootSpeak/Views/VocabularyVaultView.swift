@@ -6,6 +6,13 @@ struct VocabularyVaultView: View {
     enum VaultTab: String, CaseIterable {
         case savedWords = "生词词本"
         case weakBlindspots = "听写盲区"
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .savedWords: return "生词词本"
+            case .weakBlindspots: return "听写盲区"
+            }
+        }
     }
 
     @Environment(StudyActivityStore.self) private var activity
@@ -90,7 +97,7 @@ struct VocabularyVaultView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { activeTab = tab }
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(tab.rawValue)
+                            Text(tab.title)
                                 .font(.system(size: 14, weight: selected ? .semibold : .regular))
                                 .foregroundStyle(selected ? .primary : .secondary)
                             Capsule()

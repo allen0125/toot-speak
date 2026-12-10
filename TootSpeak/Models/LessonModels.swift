@@ -192,36 +192,47 @@ enum LearningStage: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var shortTitle: String {
         switch self {
-        case .immersion: return "盲听泛听"
-        case .dictation: return "逐句听写"
-        case .analysis: return "词句精析"
-        case .recitation: return "原速背诵"
-        case .retelling: return "内化转述"
+        case .immersion: return String(localized: "盲听泛听")
+        case .dictation: return String(localized: "逐句听写")
+        case .analysis: return String(localized: "词句精析")
+        case .recitation: return String(localized: "原速背诵")
+        case .retelling: return String(localized: "内化转述")
+        }
+    }
+
+    /// Two-character label for the stage strip and the lesson card
+    var tabTitle: String {
+        switch self {
+        case .immersion: return String(localized: "泛听")
+        case .dictation: return String(localized: "听写")
+        case .analysis: return String(localized: "精析")
+        case .recitation: return String(localized: "背诵")
+        case .retelling: return String(localized: "转述")
         }
     }
 
     var fullTitle: String {
         switch self {
-        case .immersion: return "Stage 1 · 盲听预热与语感校准"
-        case .dictation: return "Stage 2 · 魔鬼精听与逐词听写"
-        case .analysis: return "Stage 3 · 原文精析与连读消盲"
-        case .recitation: return "Stage 4 · 脱稿背诵与原速同步"
-        case .retelling: return "Stage 5 · 破壳输出与同义转述"
+        case .immersion: return String(localized: "Stage 1 · 盲听预热与语感校准")
+        case .dictation: return String(localized: "Stage 2 · 魔鬼精听与逐词听写")
+        case .analysis: return String(localized: "Stage 3 · 原文精析与连读消盲")
+        case .recitation: return String(localized: "Stage 4 · 脱稿背诵与原速同步")
+        case .retelling: return String(localized: "Stage 5 · 破壳输出与同义转述")
         }
     }
 
     var methodPrinciple: String {
         switch self {
         case .immersion:
-            return "不看任何文字盲听 2–3 遍，捕捉英音节奏、重弱读起伏与叙事主线，带着问题建立宏观语境。"
+            return String(localized: "不看任何文字盲听 2–3 遍，捕捉英音节奏、重弱读起伏与叙事主线，带着问题建立宏观语境。")
         case .dictation:
-            return "尚雯婕法核心攻坚：单句循环精听（难处复听 5–10 遍），亲手写下每个词，精准暴露“假装听懂”的连读弱读盲区。"
+            return String(localized: "尚雯婕法核心攻坚：单句循环精听（难处复听 5–10 遍），亲手写下每个词，精准暴露“假装听懂”的连读弱读盲区。")
         case .analysis:
-            return "逐句核对原文，拆解长难句结构、失爆连读规律与核心词搭，不留任何一个似是而非的语法死角。"
+            return String(localized: "逐句核对原文，拆解长难句结构、失爆连读规律与核心词搭，不留任何一个似是而非的语法死角。")
         case .recitation:
-            return "从骨架提示过渡到完全脱稿，紧贴原音频语速同步背诵，绕过母语翻译，重塑口腔肌肉记忆。"
+            return String(localized: "从骨架提示过渡到完全脱稿，紧贴原音频语速同步背诵，绕过母语翻译，重塑口腔肌肉记忆。")
         case .retelling:
-            return "抛开原文原句，依据核心语义锚点用自己的词汇句式完成复述输出，真正将输入内化为主动语言能力。"
+            return String(localized: "抛开原文原句，依据核心语义锚点用自己的词汇句式完成复述输出，真正将输入内化为主动语言能力。")
         }
     }
 

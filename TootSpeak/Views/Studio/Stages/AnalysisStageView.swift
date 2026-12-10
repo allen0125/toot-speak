@@ -468,7 +468,7 @@ struct AnalysisStageView: View {
                             term: headword,
                             pos: "word",
                             phonetic: phonetic,
-                            meaning: found?.senses.first ?? "摘自《\(lesson.title)》",
+                            meaning: found?.senses.first ?? String(localized: "摘自《\(lesson.title)》"),
                             contextSentence: inspectedSentenceText,
                             lesson: lesson,
                         collectionName: library.collection(id: lesson.collectionID)?.name

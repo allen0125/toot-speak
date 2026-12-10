@@ -46,6 +46,7 @@ An iOS app for deep English listening practice on material you bring yourself: i
 - **AI 解析（自带服务）**：Claude、OpenAI、Gemini、Grok、DeepSeek、Kimi、GLM / Z.ai、通义千问、豆包 / BytePlus、OpenRouter、硅基流动、Ollama / LM Studio，或任何 OpenAI / Anthropic 兼容的自定义地址；有中国大陆与海外两套平台的服务商可切换区域。只发送课文文本，API Key 存在系统钥匙串。
 - **课程包（`.tootpack`）**：把一个合集连同时间轴、精析笔记和音频导出成一个文件，用隔空投送或「文件」分享，在另一台设备上直接导入。
 - **学习记录**：每日专注时长、连续天数、16 周热力图和生词本。
+- **中英文界面**：界面语言跟随系统，简体中文系统显示中文，其他语言显示英文。
 - **iCloud 同步**：课程库（含音频与解析笔记）、学习进度、每日记录、生词本和外观设置通过你的 iCloud 私有数据库在 iPhone 和 iPad 之间同步；多台设备的学习时长会合并统计。可在设置中关闭。
 
 ## 构建

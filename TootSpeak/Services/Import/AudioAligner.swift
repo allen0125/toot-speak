@@ -28,8 +28,8 @@ enum AlignmentError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .speechUnavailable(let why): return "本机语音识别不可用：\(why)"
-        case .nothingRecognised: return "音频里没有识别到英语语音"
+        case .speechUnavailable(let why): return String(localized: "本机语音识别不可用：\(why)")
+        case .nothingRecognised: return String(localized: "音频里没有识别到英语语音")
         }
     }
 }
@@ -60,7 +60,7 @@ enum AudioAligner {
         var words: [TimedWord] = []
         var speechError: Error?
         do {
-            status(lines.isEmpty ? "正在识别音频文字…" : "正在识别语音并对齐字幕…")
+            status(lines.isEmpty ? String(localized: "正在识别音频文字…") : String(localized: "正在识别语音并对齐字幕…"))
             words = try await SpeechWordTranscriber.transcribe(url: audioURL, localeIdentifier: localeIdentifier, status: status)
             if words.isEmpty { throw AlignmentError.nothingRecognised }
         } catch let error as AlignmentError {
@@ -88,7 +88,7 @@ enum AudioAligner {
         }
 
         // Recognition unavailable or unreliable: keep what the import provides
-        let note = speechError.map { $0.localizedDescription } ?? "识别结果与字幕差异太大，保留原时间轴"
+        let note = speechError.map { $0.localizedDescription } ?? String(localized: "识别结果与字幕差异太大，保留原时间轴")
         if lines.contains(where: { $0.time != nil }) {
             return AlignmentOutcome(lines: lrcTimings(lines, duration: duration), info: AlignmentInfo(method: .lrc, coverage: 0, note: note))
         }
@@ -169,7 +169,7 @@ enum SpeechWordTranscriber {
             let module = DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])
             return try await run(module, url: url, status: status) { module.results.map { $0.text } }
         }
-        throw AlignmentError.speechUnavailable("此设备不支持离线英语语音识别")
+        throw AlignmentError.speechUnavailable(String(localized: "此设备不支持离线英语语音识别"))
     }
 
     private static func run<Texts: AsyncSequence & Sendable>(
@@ -179,7 +179,7 @@ enum SpeechWordTranscriber {
         texts: () -> Texts
     ) async throws -> [TimedWord] where Texts.Element == AttributedString {
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
-            status("正在准备英语语音模型…")
+            status(String(localized: "正在准备英语语音模型…"))
             try await request.downloadAndInstall()
         }
         let analyzer = SpeechAnalyzer(modules: [module])
@@ -242,7 +242,7 @@ enum AudioFileConverter {
         let writer = try AVAudioFile(forWriting: out, settings: format.settings, commonFormat: format.commonFormat, interleaved: format.isInterleaved)
         guard let converter = AVAudioConverter(from: file.processingFormat, to: format),
               let input = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 32_768) else {
-            throw AlignmentError.speechUnavailable("无法转换音频格式")
+            throw AlignmentError.speechUnavailable(String(localized: "无法转换音频格式"))
         }
         let ratio = format.sampleRate / file.processingFormat.sampleRate
         let outputCapacity = AVAudioFrameCount(Double(input.frameCapacity) * ratio) + 2048
@@ -265,7 +265,7 @@ enum AudioFileConverter {
                 return input
             }
             if status == .error {
-                throw conversionError ?? AlignmentError.speechUnavailable("无法转换音频格式")
+                throw conversionError ?? AlignmentError.speechUnavailable(String(localized: "无法转换音频格式"))
             }
             if output.frameLength > 0 {
                 try writer.write(from: output)

@@ -192,7 +192,7 @@ struct LessonStudioView: View {
                                     .fill(GlassPalette.celadon)
                                     .frame(width: 5, height: 5)
                             }
-                            Text(stage.shortTitle.suffix(2))
+                            Text(stage.tabTitle)
                                 .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                         }
                         .foregroundStyle(isSelected ? .primary : .secondary)
@@ -361,7 +361,7 @@ struct LessonStudioView: View {
 
     private var sentenceModeLabel: String {
         if audio.sentenceMode == .loop && audio.currentSentenceLoopCount > 0 {
-            return "循环\(audio.currentSentenceLoopCount)"
+            return String(localized: "循环\(audio.currentSentenceLoopCount)")
         }
         return audio.sentenceMode.title
     }

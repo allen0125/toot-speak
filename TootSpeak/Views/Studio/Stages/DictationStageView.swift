@@ -7,6 +7,13 @@ struct DictationStageView: View {
     enum InputMode: String, CaseIterable {
         case typewriter = "拼写"
         case wordBlocks = "词块"
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .typewriter: return "拼写"
+            case .wordBlocks: return "词块"
+            }
+        }
     }
 
     @Environment(StudyActivityStore.self) private var activity
@@ -74,9 +81,11 @@ struct DictationStageView: View {
                                 inputMode = mode
                                 evaluation = nil
                             } label: {
-                                Text(mode.rawValue)
+                                Text(mode.title)
                                     .font(.system(size: 12, weight: active ? .semibold : .regular))
                                     .foregroundStyle(active ? .primary : .secondary)
+                                    .lineLimit(1)
+                                    .fixedSize()
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(
