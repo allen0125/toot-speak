@@ -5,15 +5,20 @@ struct TootSpeakApp: App {
     @State private var library: LibraryStore
     @State private var aiSettings: AISettingsStore
     @State private var importer: ImportCoordinator
-    @State private var activityStore = StudyActivityStore()
+    @State private var activityStore: StudyActivityStore
+    @State private var cloudSync: CloudSyncEngine
     @State private var audioEngine = AudioEngine()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let library = LibraryStore()
         let ai = AISettingsStore()
+        let activity = StudyActivityStore()
         _library = State(initialValue: library)
         _aiSettings = State(initialValue: ai)
+        _activityStore = State(initialValue: activity)
         _importer = State(initialValue: ImportCoordinator(library: library, ai: ai))
+        _cloudSync = State(initialValue: CloudSyncEngine(library: library, activity: activity))
     }
 
     var body: some Scene {
@@ -23,6 +28,7 @@ struct TootSpeakApp: App {
                 .environment(aiSettings)
                 .environment(importer)
                 .environment(activityStore)
+                .environment(cloudSync)
                 .environment(audioEngine)
                 .task {
                     #if DEBUG
@@ -35,6 +41,9 @@ struct TootSpeakApp: App {
                     Task { await importer.importPack(url) }
                 }
                 .preferredColorScheme(activityStore.selectedTheme.preferredColorScheme)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { cloudSync.syncNow() }
         }
     }
 }

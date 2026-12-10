@@ -16,6 +16,7 @@
 		2F0CA9BEE78AAFCB4C12C970 /* AnalysisStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA6F10DB90595A5EEF40E82 /* AnalysisStageView.swift */; };
 		312EB761F227CA85377B414C /* DictationStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25986454324BD98A4CBAEBB /* DictationStageView.swift */; };
 		32659722510AA91161F07203 /* LessonTextParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06DDF437A8327BF2B7825E6 /* LessonTextParser.swift */; };
+		39073A1FA7979E87AF785812 /* SyncRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BAA3D51A31E32049F91D25A /* SyncRecords.swift */; };
 		39B31D991368DDE458451452 /* lexicon.json in Resources */ = {isa = PBXBuildFile; fileRef = C59DBF6AEF651DC37B9C02D8 /* lexicon.json */; };
 		425BBFFFFC0E4392BB4D76DB /* HomeLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCE25D21DD10D1E8E01593D /* HomeLibraryView.swift */; };
 		51849E0D60F345C3AEEB7109 /* ImportCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42EA6F77DB572753D2876F35 /* ImportCoordinator.swift */; };
@@ -23,6 +24,7 @@
 		7A9D9FBF826ECFA613F367C4 /* ImportPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B61B10543F8ECABE9352424 /* ImportPlanner.swift */; };
 		7C1DE6957D2512F217ADEB27 /* LessonHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A39244F408F086B05CF083 /* LessonHeuristics.swift */; };
 		7EF5DED5A9C8E677AE6A4D00 /* AudioAligner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C568B65FC3C3E7EF987C1E49 /* AudioAligner.swift */; };
+		8744809DF1DAC29589BFEEC6 /* CloudSyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B016EABAAF63634A6FA579AC /* CloudSyncEngine.swift */; };
 		9B57BAE1C4B27CF5AD5F28AB /* StudyActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1624ABFF03469440DE37A64 /* StudyActivityStore.swift */; };
 		A1A361393AD34F32BA6C8EA8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = DADEC1C941608D7F8A9C154D /* PrivacyInfo.xcprivacy */; };
 		A52309D1D697CFDAF0FF4DF9 /* CoursePack.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAF17C2CAA1201A24556BB18 /* CoursePack.swift */; };
@@ -57,11 +59,13 @@
 		5F7A537E2F05943F1E407902 /* VocabularyVaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyVaultView.swift; sourceTree = "<group>"; };
 		60EB1DD555D268ABE70C0CF9 /* LiquidGlassTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassTheme.swift; sourceTree = "<group>"; };
 		6AB8712C1E6778A3E54D17DB /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		6BAA3D51A31E32049F91D25A /* SyncRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncRecords.swift; sourceTree = "<group>"; };
 		6F17FF6D83941C44F7B656C5 /* LessonModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonModels.swift; sourceTree = "<group>"; };
 		7AA81E0448ACBF4509232019 /* AnalysisPrompts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisPrompts.swift; sourceTree = "<group>"; };
 		99B622AF9388762B9D0E16D7 /* LessonStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonStudioView.swift; sourceTree = "<group>"; };
 		9BA6F10DB90595A5EEF40E82 /* AnalysisStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisStageView.swift; sourceTree = "<group>"; };
 		AC90D23B5B6F357DAEAEB92B /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		B016EABAAF63634A6FA579AC /* CloudSyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncEngine.swift; sourceTree = "<group>"; };
 		B25986454324BD98A4CBAEBB /* DictationStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationStageView.swift; sourceTree = "<group>"; };
 		BB885E112FF35230B757D098 /* TootSpeak.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TootSpeak.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C06DDF437A8327BF2B7825E6 /* LessonTextParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonTextParser.swift; sourceTree = "<group>"; };
@@ -129,8 +133,18 @@
 				C1624ABFF03469440DE37A64 /* StudyActivityStore.swift */,
 				E3EEA5334FE37BFF152171B6 /* AI */,
 				1E52176761845224624F604E /* Import */,
+				4A9D859B6F9EACA0EE402E02 /* Sync */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		4A9D859B6F9EACA0EE402E02 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				B016EABAAF63634A6FA579AC /* CloudSyncEngine.swift */,
+				6BAA3D51A31E32049F91D25A /* SyncRecords.swift */,
+			);
+			path = Sync;
 			sourceTree = "<group>";
 		};
 		747673B3B2CBD36AA1867D44 /* TootSpeak */ = {
@@ -308,6 +322,7 @@
 				A7E99085C1286FC557A39736 /* AppearanceSettingsView.swift in Sources */,
 				7EF5DED5A9C8E677AE6A4D00 /* AudioAligner.swift in Sources */,
 				C83830CD8F01E313688BBAA7 /* AudioEngine.swift in Sources */,
+				8744809DF1DAC29589BFEEC6 /* CloudSyncEngine.swift in Sources */,
 				A52309D1D697CFDAF0FF4DF9 /* CoursePack.swift in Sources */,
 				312EB761F227CA85377B414C /* DictationStageView.swift in Sources */,
 				425BBFFFFC0E4392BB4D76DB /* HomeLibraryView.swift in Sources */,
@@ -325,6 +340,7 @@
 				2419C4B03C500F1AEC8C3E2B /* RecitationStageView.swift in Sources */,
 				A72D285F660BFA67AAAC86E7 /* RetellingStageView.swift in Sources */,
 				9B57BAE1C4B27CF5AD5F28AB /* StudyActivityStore.swift in Sources */,
+				39073A1FA7979E87AF785812 /* SyncRecords.swift in Sources */,
 				C9EA617DE642683D065F00FB /* TootSpeakApp.swift in Sources */,
 				C049389955A477BD3666ABB4 /* VocabularyVaultView.swift in Sources */,
 			);

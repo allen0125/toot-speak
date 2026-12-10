@@ -46,6 +46,7 @@ An iOS app for deep English listening practice on material you bring yourself: i
 - **AI 解析（自带服务）**：Claude、OpenAI、Gemini、Grok、DeepSeek、Kimi、GLM / Z.ai、通义千问、豆包 / BytePlus、OpenRouter、硅基流动、Ollama / LM Studio，或任何 OpenAI / Anthropic 兼容的自定义地址；有中国大陆与海外两套平台的服务商可切换区域。只发送课文文本，API Key 存在系统钥匙串。
 - **课程包（`.tootpack`）**：把一个合集连同时间轴、精析笔记和音频导出成一个文件，用隔空投送或「文件」分享，在另一台设备上直接导入。
 - **学习记录**：每日专注时长、连续天数、16 周热力图和生词本。
+- **iCloud 同步**：课程库（含音频与解析笔记）、学习进度、每日记录、生词本和外观设置通过你的 iCloud 私有数据库在 iPhone 和 iPad 之间同步；多台设备的学习时长会合并统计。可在设置中关闭。
 
 ## 构建
 
@@ -58,6 +59,8 @@ open TootSpeak.xcodeproj
 ```
 
 模拟器可以直接运行。要装到真机，把 `Config/Local.xcconfig.example` 复制为 `Config/Local.xcconfig`（已被 git 忽略），填入你的 Team ID，必要时换一个自己的 Bundle ID。
+
+iCloud 同步默认不编进构建：未签名的构建（CI 产出的 IPA、侧载、模拟器）没有 iCloud 权限，App 会隐藏这项设置。要启用，需要付费开发者账号：在 App ID 上开启 iCloud（CloudKit）和 Push Notifications，然后在 `Local.xcconfig` 中加入 `TOOTSPEAK_ICLOUD = YES`（容器默认为 `iCloud.<Bundle ID>`，可用 `TOOTSPEAK_CLOUD_CONTAINER` 改）。上架前要在 CloudKit Console 把开发环境的 schema 部署到生产环境。
 
 注意：iOS 模拟器里没有语音识别模型，导入时会保留 LRC 原有时间；对齐需要在真机上运行。
 
@@ -81,6 +84,7 @@ TootSpeak/
   Services/          课程库、音频引擎、学习记录
   Services/Import/   文件夹扫描与配对、字幕解析、本机对齐、课程包
   Services/AI/       服务商配置、HTTP 客户端、解析提示词
+  Services/Sync/     iCloud 同步（CKSyncEngine）
   Views/             首页、导入、AI 设置、五阶工作台
 scripts/             离线词典与应用图标的生成脚本
 Config/              构建配置（签名放在本地的 Local.xcconfig）

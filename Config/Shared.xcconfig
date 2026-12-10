@@ -7,4 +7,20 @@ PRODUCT_BUNDLE_IDENTIFIER = com.allen0125.nceflow
 DEVELOPMENT_TEAM =
 APP_DISPLAY_NAME = Toot Speak
 
+// iCloud sync. Off here, so unsigned builds (CI, sideloading, the simulator without a team) never
+// touch CloudKit. Turn it on in Local.xcconfig with TOOTSPEAK_ICLOUD = YES once your App ID has the
+// iCloud (CloudKit) and Push Notifications capabilities.
+TOOTSPEAK_ICLOUD = NO
+TOOTSPEAK_CLOUD_CONTAINER = iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)
+CODE_SIGN_ENTITLEMENTS = $(TOOTSPEAK_ENTITLEMENTS_$(TOOTSPEAK_ICLOUD))
+TOOTSPEAK_ENTITLEMENTS_YES = Config/TootSpeak-iCloud.entitlements
+TOOTSPEAK_ENTITLEMENTS_NO =
+// The app reads the container from Info.plist; it stays empty unless the build is also signed
+// (CODE_SIGNING_ALLOWED=NO strips the entitlement, and CloudKit would crash without it).
+TOOTSPEAK_CLOUD_CONTAINER_INFO = $(TOOTSPEAK_CLOUD_INFO_$(TOOTSPEAK_ICLOUD)_$(CODE_SIGNING_ALLOWED))
+TOOTSPEAK_CLOUD_INFO_YES_YES = $(TOOTSPEAK_CLOUD_CONTAINER)
+TOOTSPEAK_CLOUD_INFO_YES_NO =
+TOOTSPEAK_CLOUD_INFO_NO_YES =
+TOOTSPEAK_CLOUD_INFO_NO_NO =
+
 #include? "Local.xcconfig"

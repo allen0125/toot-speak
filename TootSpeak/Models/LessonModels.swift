@@ -11,6 +11,9 @@ struct LessonCollection: Codable, Identifiable, Hashable, Sendable {
     let id: String
     var name: String
     var createdAt: Date = Date()
+    /// Made on this device to hold lessons whose collection has not arrived (yet) from iCloud.
+    /// It is not uploaded until the learner renames it.
+    var isPlaceholder: Bool? = nil
 }
 
 /// How the sentence timings were obtained.
@@ -256,6 +259,22 @@ struct LessonProgress: Codable, Hashable, Sendable {
     var isMasteredPiece: Bool {
         completedStages.count == LearningStage.allCases.count
     }
+
+    /// Progress from two devices combined: counts and bests take the higher value, sets are joined,
+    /// and the self-rating and retelling draft come from whichever studied last.
+    func merged(with other: LessonProgress) -> LessonProgress {
+        var m = lastStudiedAt >= other.lastStudiedAt ? self : other
+        m.blindListenPasses = max(blindListenPasses, other.blindListenPasses)
+        m.completedStages = completedStages.union(other.completedStages)
+        m.dictatedSentenceIDs = dictatedSentenceIDs.union(other.dictatedSentenceIDs)
+        m.missedWords = Array(Set(missedWords).union(other.missedWords)).sorted()
+        m.bestDictationAccuracy = max(bestDictationAccuracy, other.bestDictationAccuracy)
+        m.recitationPasses = max(recitationPasses, other.recitationPasses)
+        m.bestRecitationSpeedRatio = max(bestRecitationSpeedRatio, other.bestRecitationSpeedRatio)
+        m.bestRetellingScore = max(bestRetellingScore, other.bestRetellingScore)
+        m.lastStudiedAt = max(lastStudiedAt, other.lastStudiedAt)
+        return m
+    }
 }
 
 struct VocabularyItem: Codable, Identifiable, Hashable, Sendable {
@@ -272,6 +291,14 @@ struct VocabularyItem: Codable, Identifiable, Hashable, Sendable {
     var addedAt: Date = Date()
     var reviewCount: Int = 0
     var masteryScore: Int = 0 // 0..3
+
+    /// The same word saved on two devices: the copy reviewed more often wins, keeping the earliest date.
+    func merged(with other: VocabularyItem) -> VocabularyItem {
+        var m = other.reviewCount > reviewCount ? other : self
+        m.addedAt = min(addedAt, other.addedAt)
+        m.collectionName = m.collectionName ?? collectionName ?? other.collectionName
+        return m
+    }
 }
 
 struct DailyActivityLog: Codable, Identifiable, Hashable, Sendable {
@@ -286,6 +313,30 @@ struct DailyActivityLog: Codable, Identifiable, Hashable, Sendable {
 
     var totalMinutes: Int {
         Int((Double(totalSeconds) / 60.0).rounded(.up))
+    }
+
+    /// Two devices' study on the same day, added together.
+    func adding(_ other: DailyActivityLog) -> DailyActivityLog {
+        var m = self
+        m.totalSeconds += other.totalSeconds
+        m.stageSeconds.merge(other.stageSeconds, uniquingKeysWith: +)
+        m.sentencesDictated += other.sentencesDictated
+        m.recitationCount += other.recitationCount
+        m.retellingCount += other.retellingCount
+        m.lessonsStudied.formUnion(other.lessonsStudied)
+        return m
+    }
+
+    /// Two copies of one device's log (an older one came back from iCloud): the larger of each count.
+    func union(_ other: DailyActivityLog) -> DailyActivityLog {
+        var m = self
+        m.totalSeconds = max(totalSeconds, other.totalSeconds)
+        m.stageSeconds.merge(other.stageSeconds, uniquingKeysWith: max)
+        m.sentencesDictated = max(sentencesDictated, other.sentencesDictated)
+        m.recitationCount = max(recitationCount, other.recitationCount)
+        m.retellingCount = max(retellingCount, other.retellingCount)
+        m.lessonsStudied.formUnion(other.lessonsStudied)
+        return m
     }
 
     /// Activity intensity level 0..4 for GitHub-style frosted glass heatmap

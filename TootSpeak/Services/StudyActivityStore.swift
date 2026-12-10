@@ -2,6 +2,16 @@ import Foundation
 import Observation
 import SwiftUI
 
+/// A change made on this device that iCloud sync should upload.
+enum StudySyncChange: Sendable {
+    case progress(String)
+    case vocabularySaved(String)
+    case vocabularyDeleted(String)
+    /// This device's log for the day (`yyyy-MM-dd`)
+    case dayLog(String)
+    case settings
+}
+
 @MainActor
 @Observable
 final class StudyActivityStore {
@@ -14,22 +24,45 @@ final class StudyActivityStore {
     private let frostKey = "nceflow.glassFrost.v1"
     private let dailyGoalKey = "nceflow.dailyGoalMinutes.v1"
     private let lastLessonKey = "nceflow.lastLessonID.v1"
+    private let otherDevicesLogsKey = "nceflow.dailyActivity.otherDevices.v1"
+    private let deviceIDKey = "nceflow.deviceID.v1"
 
     private(set) var progressByLesson: [String: LessonProgress] = [:]
+    /// Daily logs of every device added together (what the dashboard shows)
     private(set) var dailyLogs: [String: DailyActivityLog] = [:]
     private(set) var vocabulary: [VocabularyItem] = []
 
+    /// This device's own daily logs: the ones it uploads
+    @ObservationIgnored private(set) var ownDailyLogs: [String: DailyActivityLog] = [:]
+    /// Logs other devices uploaded, by device ID
+    @ObservationIgnored private var otherDevicesLogs: [String: [String: DailyActivityLog]] = [:]
+    /// Names this install's daily-log records in iCloud
+    @ObservationIgnored let deviceID: String
+
+    /// Told about every local change (not about changes applied from iCloud)
+    @ObservationIgnored var onLocalChange: ((StudySyncChange) -> Void)?
+    @ObservationIgnored private var isApplyingRemote = false
+
     var selectedTheme: AppAtmosphereTheme {
-        didSet { defaults.set(selectedTheme.rawValue, forKey: themeKey) }
+        didSet {
+            defaults.set(selectedTheme.rawValue, forKey: themeKey)
+            settingsChanged()
+        }
     }
 
     /// iOS 27 signature customizable frosted glass diffusion slider (0.0 ultra-clear ... 1.0 dense frosted)
     var glassFrostIntensity: Double {
-        didSet { defaults.set(glassFrostIntensity, forKey: frostKey) }
+        didSet {
+            defaults.set(glassFrostIntensity, forKey: frostKey)
+            settingsChanged()
+        }
     }
 
     var dailyGoalMinutes: Int {
-        didSet { defaults.set(dailyGoalMinutes, forKey: dailyGoalKey) }
+        didSet {
+            defaults.set(dailyGoalMinutes, forKey: dailyGoalKey)
+            settingsChanged()
+        }
     }
 
     var lastActiveLessonID: String {
@@ -63,7 +96,20 @@ final class StudyActivityStore {
 
         self.lastActiveLessonID = defaults.string(forKey: lastLessonKey) ?? ""
 
+        if let saved = defaults.string(forKey: deviceIDKey) {
+            self.deviceID = saved
+        } else {
+            let id = UUID().uuidString
+            defaults.set(id, forKey: deviceIDKey)
+            self.deviceID = id
+        }
+
         loadPersistedState()
+    }
+
+    private func settingsChanged() {
+        guard !isApplyingRemote else { return }
+        onLocalChange?(.settings)
     }
 
     // MARK: - Date Keys & Heatmap Access
@@ -198,18 +244,18 @@ final class StudyActivityStore {
         lastActiveLessonID = lessonID
 
         let key = dateKey()
-        var entry = dailyLogs[key] ?? DailyActivityLog(dateKey: key)
+        var entry = ownDailyLogs[key] ?? DailyActivityLog(dateKey: key)
         entry.totalSeconds += seconds
         entry.stageSeconds[stage.rawValue, default: 0] += seconds
         entry.lessonsStudied.insert(lessonID)
-        dailyLogs[key] = entry
+        setOwnLog(entry)
 
         var lp = progress(for: lessonID)
         lp.lastStudiedAt = Date()
         progressByLesson[lessonID] = lp
 
-        saveDailyLogs()
-        saveProgress()
+        saveDailyLogs(key)
+        saveProgress(lessonID)
     }
 
     func recordBlindListenPass(lessonID: String, comprehension: Int?) {
@@ -234,7 +280,7 @@ final class StudyActivityStore {
         }
         lp.lastStudiedAt = Date()
         progressByLesson[lessonID] = lp
-        saveProgress()
+        saveProgress(lessonID)
     }
 
     func recordSentenceDictated(
@@ -244,10 +290,10 @@ final class StudyActivityStore {
         evaluation: DictationEvaluation
     ) {
         let key = dateKey()
-        var entry = dailyLogs[key] ?? DailyActivityLog(dateKey: key)
+        var entry = ownDailyLogs[key] ?? DailyActivityLog(dateKey: key)
         entry.sentencesDictated += 1
         entry.lessonsStudied.insert(lessonID)
-        dailyLogs[key] = entry
+        setOwnLog(entry)
 
         var lp = progress(for: lessonID)
         lp.dictatedSentenceIDs.insert(sentenceID)
@@ -264,8 +310,8 @@ final class StudyActivityStore {
         lp.lastStudiedAt = Date()
         progressByLesson[lessonID] = lp
 
-        saveDailyLogs()
-        saveProgress()
+        saveDailyLogs(key)
+        saveProgress(lessonID)
     }
 
     func markAnalysisCompleted(lessonID: String) {
@@ -278,10 +324,10 @@ final class StudyActivityStore {
 
     func recordRecitationPass(lessonID: String, speedSyncRatio: Double) {
         let key = dateKey()
-        var entry = dailyLogs[key] ?? DailyActivityLog(dateKey: key)
+        var entry = ownDailyLogs[key] ?? DailyActivityLog(dateKey: key)
         entry.recitationCount += 1
         entry.lessonsStudied.insert(lessonID)
-        dailyLogs[key] = entry
+        setOwnLog(entry)
 
         var lp = progress(for: lessonID)
         lp.recitationPasses += 1
@@ -295,10 +341,10 @@ final class StudyActivityStore {
 
     func recordRetellingSubmission(lessonID: String, draft: String, score: Int) {
         let key = dateKey()
-        var entry = dailyLogs[key] ?? DailyActivityLog(dateKey: key)
+        var entry = ownDailyLogs[key] ?? DailyActivityLog(dateKey: key)
         entry.retellingCount += 1
         entry.lessonsStudied.insert(lessonID)
-        dailyLogs[key] = entry
+        setOwnLog(entry)
 
         var lp = progress(for: lessonID)
         lp.retellingDraft = draft
@@ -331,6 +377,9 @@ final class StudyActivityStore {
         let id = "\(term.lowercased())-\(lesson.id)"
         if let idx = vocabulary.firstIndex(where: { $0.id == id }) {
             vocabulary.remove(at: idx)
+            saveVocabulary()
+            onLocalChange?(.vocabularyDeleted(id))
+            return
         } else {
             let item = VocabularyItem(
                 term: term,
@@ -345,6 +394,7 @@ final class StudyActivityStore {
             vocabulary.insert(item, at: 0)
         }
         saveVocabulary()
+        onLocalChange?(.vocabularySaved(id))
     }
 
     func bumpVocabularyMastery(_ item: VocabularyItem) {
@@ -352,6 +402,7 @@ final class StudyActivityStore {
         vocabulary[idx].reviewCount += 1
         vocabulary[idx].masteryScore = (vocabulary[idx].masteryScore + 1) % 4
         saveVocabulary()
+        onLocalChange?(.vocabularySaved(item.id))
     }
 
     // MARK: - Demo Preview Generator (Non-destructive)
@@ -398,24 +449,128 @@ final class StudyActivityStore {
         }
         if let data = defaults.data(forKey: dailyLogsKey),
            let decoded = try? JSONDecoder().decode([String: DailyActivityLog].self, from: data) {
-            self.dailyLogs = decoded
+            self.ownDailyLogs = decoded
         }
+        if let data = defaults.data(forKey: otherDevicesLogsKey),
+           let decoded = try? JSONDecoder().decode([String: [String: DailyActivityLog]].self, from: data) {
+            self.otherDevicesLogs = decoded
+        }
+        rebuildDailyLogs()
         if let data = defaults.data(forKey: vocabKey),
            let decoded = try? JSONDecoder().decode([VocabularyItem].self, from: data) {
             self.vocabulary = decoded
         }
     }
 
-    private func saveProgress() {
+    private func saveProgress(_ changedLessonID: String? = nil) {
         if let data = try? JSONEncoder().encode(progressByLesson) {
             defaults.set(data, forKey: progressKey)
         }
+        if let changedLessonID { onLocalChange?(.progress(changedLessonID)) }
     }
 
-    private func saveDailyLogs() {
-        if let data = try? JSONEncoder().encode(dailyLogs) {
+    private func saveDailyLogs(_ changedDateKey: String? = nil) {
+        if let data = try? JSONEncoder().encode(ownDailyLogs) {
             defaults.set(data, forKey: dailyLogsKey)
         }
+        if let changedDateKey { onLocalChange?(.dayLog(changedDateKey)) }
+    }
+
+    private func saveOtherDevicesLogs() {
+        if let data = try? JSONEncoder().encode(otherDevicesLogs) {
+            defaults.set(data, forKey: otherDevicesLogsKey)
+        }
+    }
+
+    private func setOwnLog(_ entry: DailyActivityLog) {
+        ownDailyLogs[entry.dateKey] = entry
+        dailyLogs[entry.dateKey] = combinedLog(entry.dateKey)
+    }
+
+    private func combinedLog(_ key: String) -> DailyActivityLog? {
+        let parts = ([ownDailyLogs[key]] + otherDevicesLogs.values.map { $0[key] }).compactMap { $0 }
+        guard let first = parts.first else { return nil }
+        return parts.dropFirst().reduce(first) { $0.adding($1) }
+    }
+
+    private func rebuildDailyLogs() {
+        let keys = Set(ownDailyLogs.keys).union(otherDevicesLogs.values.flatMap(\.keys))
+        var all: [String: DailyActivityLog] = [:]
+        for key in keys { all[key] = combinedLog(key) }
+        dailyLogs = all
+    }
+
+    // MARK: - Changes from iCloud
+    //
+    // These never call `onLocalChange` for what they apply. They return true when the local copy
+    // holds more than the server's, so sync uploads the merged result.
+
+    @discardableResult
+    func applyRemoteProgress(_ remote: LessonProgress) -> Bool {
+        let local = progressByLesson[remote.lessonID]
+        let merged = local.map { $0.merged(with: remote) } ?? remote
+        progressByLesson[remote.lessonID] = merged
+        saveProgress()
+        return merged != remote
+    }
+
+    func applyRemoteProgressDeletion(_ lessonID: String) {
+        progressByLesson[lessonID] = nil
+        saveProgress()
+    }
+
+    @discardableResult
+    func applyRemoteVocabulary(_ remote: VocabularyItem) -> Bool {
+        if let idx = vocabulary.firstIndex(where: { $0.id == remote.id }) {
+            let merged = vocabulary[idx].merged(with: remote)
+            vocabulary[idx] = merged
+            saveVocabulary()
+            return merged != remote
+        }
+        let at = vocabulary.firstIndex { $0.addedAt < remote.addedAt } ?? vocabulary.endIndex
+        vocabulary.insert(remote, at: at)
+        saveVocabulary()
+        return false
+    }
+
+    /// Removes the words whose record key (see `SyncItem.key`) matches.
+    func applyRemoteVocabularyDeletion(recordKey: String) {
+        vocabulary.removeAll { SyncItem.key($0.id) == recordKey }
+        saveVocabulary()
+    }
+
+    /// Another device's log for a day, or this device's own log coming back after a reinstall of sync state.
+    @discardableResult
+    func applyRemoteDayLog(_ remote: DailyActivityLog, device: String) -> Bool {
+        let key = remote.dateKey
+        var uploadOwn = false
+        if device == deviceID {
+            let merged = ownDailyLogs[key].map { $0.union(remote) } ?? remote
+            uploadOwn = merged != remote
+            ownDailyLogs[key] = merged
+            saveDailyLogs()
+        } else {
+            otherDevicesLogs[device, default: [:]][key] = remote
+            saveOtherDevicesLogs()
+        }
+        dailyLogs[key] = combinedLog(key)
+        return uploadOwn
+    }
+
+    func applyRemoteDayLogDeletion(deviceKey: String, dateKey: String) {
+        for device in otherDevicesLogs.keys where SyncItem.key(device) == deviceKey {
+            otherDevicesLogs[device]?[dateKey] = nil
+        }
+        saveOtherDevicesLogs()
+        dailyLogs[dateKey] = combinedLog(dateKey)
+    }
+
+    func applyRemoteSettings(theme: String?, frost: Double?, goal: Int?) {
+        isApplyingRemote = true
+        defer { isApplyingRemote = false }
+        if let theme = theme.flatMap(AppAtmosphereTheme.init(rawValue:)), theme != selectedTheme { selectedTheme = theme }
+        if let frost, frost != glassFrostIntensity { glassFrostIntensity = frost }
+        if let goal, goal > 0, goal != dailyGoalMinutes { dailyGoalMinutes = goal }
     }
 
     private func saveVocabulary() {
