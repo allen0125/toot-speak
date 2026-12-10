@@ -82,7 +82,7 @@ final class StudyActivityStore {
     }()
 
     init() {
-        let savedTheme = defaults.string(forKey: themeKey).flatMap(AppAtmosphereTheme.init(rawValue:)) ?? .obsidianAurora
+        let savedTheme = defaults.string(forKey: themeKey).flatMap(AppAtmosphereTheme.init(rawValue:)) ?? AppAtmosphereTheme.defaultTheme
         self.selectedTheme = savedTheme
 
         if defaults.object(forKey: frostKey) != nil {

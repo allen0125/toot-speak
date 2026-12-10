@@ -4,10 +4,13 @@ import UIKit
 // MARK: - iOS 27 Zen Frosted Liquid Glass Design System
 
 enum AppAtmosphereTheme: String, CaseIterable, Codable, Identifiable, Sendable {
+    // Light first: it is the default for new installs
+    case pearlAlabaster = "pearlAlabaster"
     case obsidianAurora = "obsidianAurora"
     case midnightSapphire = "midnightSapphire"
     case celadonMist = "celadonMist"
-    case pearlAlabaster = "pearlAlabaster"
+
+    static let defaultTheme: AppAtmosphereTheme = .pearlAlabaster
 
     var id: String { rawValue }
 
@@ -37,25 +40,27 @@ enum AppAtmosphereTheme: String, CaseIterable, Codable, Identifiable, Sendable {
         isLightCanvas ? .light : .dark
     }
 
+    // Each dark theme owns one hue: obsidian has none (neutral graphite with silver light),
+    // midnight is navy, celadon is pine-green ink. Values stay low so text keeps its contrast.
     var baseCanvasColors: [Color] {
         switch self {
         case .obsidianAurora:
             return [
-                Color(red: 0.035, green: 0.039, blue: 0.052),
-                Color(red: 0.055, green: 0.064, blue: 0.088),
-                Color(red: 0.028, green: 0.031, blue: 0.042)
+                Color(red: 0.075, green: 0.075, blue: 0.080),
+                Color(red: 0.045, green: 0.045, blue: 0.048),
+                Color(red: 0.018, green: 0.018, blue: 0.020)
             ]
         case .midnightSapphire:
             return [
-                Color(red: 0.032, green: 0.046, blue: 0.082),
-                Color(red: 0.048, green: 0.072, blue: 0.128),
-                Color(red: 0.024, green: 0.035, blue: 0.065)
+                Color(red: 0.050, green: 0.095, blue: 0.225),
+                Color(red: 0.030, green: 0.058, blue: 0.150),
+                Color(red: 0.014, green: 0.026, blue: 0.080)
             ]
         case .celadonMist:
             return [
-                Color(red: 0.034, green: 0.052, blue: 0.054),
-                Color(red: 0.048, green: 0.078, blue: 0.080),
-                Color(red: 0.025, green: 0.038, blue: 0.040)
+                Color(red: 0.055, green: 0.140, blue: 0.120),
+                Color(red: 0.032, green: 0.088, blue: 0.076),
+                Color(red: 0.014, green: 0.042, blue: 0.038)
             ]
         case .pearlAlabaster:
             return [
@@ -70,21 +75,21 @@ enum AppAtmosphereTheme: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .obsidianAurora:
             return [
-                Color(red: 0.56, green: 0.66, blue: 0.86).opacity(0.15),
-                Color(red: 0.42, green: 0.72, blue: 0.68).opacity(0.12),
-                Color(red: 0.85, green: 0.78, blue: 0.66).opacity(0.09)
+                Color(red: 0.86, green: 0.88, blue: 0.92).opacity(0.10),
+                Color(red: 0.70, green: 0.72, blue: 0.76).opacity(0.06),
+                Color(red: 0.92, green: 0.90, blue: 0.86).opacity(0.05)
             ]
         case .midnightSapphire:
             return [
-                Color(red: 0.38, green: 0.58, blue: 0.92).opacity(0.16),
-                Color(red: 0.52, green: 0.50, blue: 0.88).opacity(0.12),
-                Color(red: 0.78, green: 0.84, blue: 0.95).opacity(0.08)
+                Color(red: 0.24, green: 0.46, blue: 1.00).opacity(0.26),
+                Color(red: 0.46, green: 0.38, blue: 0.96).opacity(0.18),
+                Color(red: 0.62, green: 0.78, blue: 1.00).opacity(0.12)
             ]
         case .celadonMist:
             return [
-                Color(red: 0.36, green: 0.74, blue: 0.66).opacity(0.16),
-                Color(red: 0.44, green: 0.64, blue: 0.72).opacity(0.11),
-                Color(red: 0.82, green: 0.80, blue: 0.68).opacity(0.08)
+                Color(red: 0.26, green: 0.80, blue: 0.62).opacity(0.28),
+                Color(red: 0.36, green: 0.62, blue: 0.44).opacity(0.18),
+                Color(red: 0.86, green: 0.82, blue: 0.58).opacity(0.09)
             ]
         case .pearlAlabaster:
             return [
@@ -94,6 +99,35 @@ enum AppAtmosphereTheme: String, CaseIterable, Codable, Identifiable, Sendable {
             ]
         }
     }
+
+    /// A faint wash of the theme's hue on glass, so cards read as part of the theme
+    /// instead of the system material's neutral grey.
+    var glassTint: Color? {
+        switch self {
+        case .obsidianAurora, .pearlAlabaster: return nil
+        case .midnightSapphire: return Color(red: 0.32, green: 0.50, blue: 1.00).opacity(0.07)
+        case .celadonMist: return Color(red: 0.30, green: 0.82, blue: 0.64).opacity(0.06)
+        }
+    }
+
+    /// Colours for the theme's swatch in Settings: the canvas alone is too dark to tell apart.
+    var swatchColors: [Color] {
+        switch self {
+        case .obsidianAurora:
+            return [Color(red: 0.42, green: 0.43, blue: 0.46), Color(red: 0.05, green: 0.05, blue: 0.055)]
+        case .midnightSapphire:
+            return [Color(red: 0.26, green: 0.44, blue: 0.92), Color(red: 0.03, green: 0.06, blue: 0.16)]
+        case .celadonMist:
+            return [Color(red: 0.28, green: 0.70, blue: 0.56), Color(red: 0.03, green: 0.09, blue: 0.08)]
+        case .pearlAlabaster:
+            return [Color.white, Color(red: 0.80, green: 0.85, blue: 0.93)]
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The active theme, set at the root so glass surfaces can pick up its tint.
+    @Entry var atmosphereTheme: AppAtmosphereTheme = .defaultTheme
 }
 
 // MARK: - Restrained Editorial Palette
@@ -168,6 +202,7 @@ struct FrostedGlassModifier: ViewModifier {
     var frostIntensity: Double = 0.55
     var isInteractiveHighlight: Bool = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.atmosphereTheme) private var theme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -186,6 +221,10 @@ struct FrostedGlassModifier: ViewModifier {
                     shape.fill(frostIntensity > 0.65 ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.ultraThinMaterial))
 
                     shape.fill(Color.white.opacity(washAlpha))
+
+                    if !isLight, let themeTint = theme.glassTint {
+                        shape.fill(themeTint)
+                    }
 
                     if tint != .clear {
                         shape.fill(tint.opacity(isInteractiveHighlight ? 0.10 : 0.04))

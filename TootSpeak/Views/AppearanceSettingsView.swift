@@ -150,7 +150,7 @@ struct AppearanceSettingsView: View {
                                             Circle()
                                                 .fill(
                                                     LinearGradient(
-                                                        colors: theme.baseCanvasColors,
+                                                        colors: theme.swatchColors,
                                                         startPoint: .topLeading,
                                                         endPoint: .bottomTrailing
                                                     )
