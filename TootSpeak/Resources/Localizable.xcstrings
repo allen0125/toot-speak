@@ -3908,6 +3908,34 @@
         }
       }
     },
+    "正在上传，还剩 %lld 项" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading, %lld change to go"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading, %lld changes to go"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传，还剩 %lld 项"
+          }
+        }
+      }
+    },
     "正在下载 %lld/%lld 课" : {
       "localizations" : {
         "en" : {

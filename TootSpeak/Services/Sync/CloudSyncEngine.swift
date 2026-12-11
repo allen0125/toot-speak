@@ -22,6 +22,8 @@ final class CloudSyncEngine {
         case noAccount
         case restricted
         case syncing
+        /// Uploading in batches; this many changes are still to go
+        case uploading(Int)
         /// Changes still waiting to upload (offline, or the last attempt failed)
         case waiting(Int)
         case upToDate
@@ -68,6 +70,14 @@ final class CloudSyncEngine {
     @ObservationIgnored private var parentRetried: Set<String> = []
     /// Records saved without a parent because the parent kept failing
     @ObservationIgnored private var skipParent: Set<String> = []
+    /// Fetches and sends under way (they overlap: a manual sync can run beside a scheduled one)
+    @ObservationIgnored private var activeSyncs = 0
+
+    /// Limits for one upload request. Small records go first and audio goes a few files at a time, so
+    /// each request is saved as it finishes; a library's audio in one request (hundreds of megabytes)
+    /// would start over from nothing whenever the app is suspended.
+    private static let batchRecordLimit = 100
+    private static let batchByteLimit = 20 * 1024 * 1024
 
     init(library: LibraryStore, activity: StudyActivityStore) {
         self.library = library
@@ -104,6 +114,7 @@ final class CloudSyncEngine {
         engine = nil
         container = nil
         Task { await old?.cancelOperations() }
+        activeSyncs = 0
         metadata.reset()
         status = .off
     }
@@ -299,15 +310,21 @@ final class CloudSyncEngine {
             }
         case .sentRecordZoneChanges(let sent):
             handleSent(sent)
+            if !status.isBlocking {
+                let pending = syncEngine.state.pendingRecordZoneChanges.count
+                if pending > 0 { status = .uploading(pending) }
+            }
         case .didFetchRecordZoneChanges(let fetched):
             if let error = fetched.error, error.code != .zoneNotFound {
                 status = .failed(Self.message(for: error))
             }
         case .willFetchChanges, .willSendChanges:
-            if status != .noAccount && status != .restricted { status = .syncing }
+            activeSyncs += 1
+            if status != .noAccount, status != .restricted, !status.isUploading { status = .syncing }
         case .didFetchChanges, .didSendChanges:
-            if case .failed = status { break }
-            if status == .noAccount || status == .restricted { break }
+            activeSyncs = max(0, activeSyncs - 1)
+            // Another fetch or send is still running: its own end settles the status
+            guard activeSyncs == 0, !status.isBlocking else { break }
             updateIdleStatus()
         default:
             break
@@ -609,6 +626,20 @@ final class CloudSyncEngine {
     }
 }
 
+extension CloudSyncEngine.Status {
+    /// A state that keeps its message until the next sync attempt
+    var isBlocking: Bool {
+        switch self {
+        case .noAccount, .restricted, .failed: true
+        default: false
+        }
+    }
+
+    var isUploading: Bool {
+        if case .uploading = self { true } else { false }
+    }
+}
+
 // MARK: - CKSyncEngineDelegate
 
 extension CloudSyncEngine: CKSyncEngineDelegate {
@@ -620,16 +651,61 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                                                syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let pending = syncEngine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) }
         guard !pending.isEmpty else { return nil }
-        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
-            await self.recordToSend(recordID, removingIfGoneFrom: syncEngine)
+        return await nextBatch(from: pending, for: syncEngine)
+    }
+
+    /// Deletions, then small records (collections before their lessons), then audio, within
+    /// `batchRecordLimit` records and `batchByteLimit` bytes of assets (at least one record).
+    private func nextBatch(from pending: [CKSyncEngine.PendingRecordZoneChange],
+                           for syncEngine: CKSyncEngine) -> CKSyncEngine.RecordZoneChangeBatch? {
+        guard syncEngine === engine else { return nil }
+        var deletions: [CKRecord.ID] = []
+        var saves: [CKRecord.ID] = []
+        for change in pending {
+            switch change {
+            case .saveRecord(let id): saves.append(id)
+            case .deleteRecord(let id): deletions.append(id)
+            @unknown default: break
+            }
+        }
+        deletions = Array(deletions.prefix(Self.batchRecordLimit))
+        saves.sort { a, b in
+            let (ra, rb) = (Self.uploadRank(a), Self.uploadRank(b))
+            return ra != rb ? ra < rb : a.recordName < b.recordName
+        }
+        var records: [CKRecord] = []
+        var bytes = 0
+        for recordID in saves where deletions.count + records.count < Self.batchRecordLimit {
+            guard let record = recordToSend(recordID) else {
+                // Nothing left to upload for it (deleted, or audio not downloaded here)
+                syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                continue
+            }
+            let size = Self.assetBytes(of: record)
+            if !records.isEmpty && bytes + size > Self.batchByteLimit { break }
+            records.append(record)
+            bytes += size
+        }
+        guard !records.isEmpty || !deletions.isEmpty else { return nil }
+        return CKSyncEngine.RecordZoneChangeBatch(recordsToSave: records, recordIDsToDelete: deletions)
+    }
+
+    private static func uploadRank(_ recordID: CKRecord.ID) -> Int {
+        switch SyncItem.parse(recordID.recordName)?.kind {
+        case .settings: 0
+        case .collection: 1
+        case .lesson: 2
+        case .progress, .vocabulary, .dayLog: 3
+        case .audio: 4
+        case nil: 5
         }
     }
 
-    private func recordToSend(_ recordID: CKRecord.ID, removingIfGoneFrom syncEngine: CKSyncEngine) -> CKRecord? {
-        guard syncEngine === engine else { return nil }
-        if let record = recordToSend(recordID) { return record }
-        // Nothing left to upload for it (deleted, or audio not downloaded here)
-        syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        return nil
+    private static func assetBytes(of record: CKRecord) -> Int {
+        record.allKeys().reduce(0) { total, key in
+            guard let url = (record[key] as? CKAsset)?.fileURL,
+                  let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return total }
+            return total + size
+        }
     }
 }
