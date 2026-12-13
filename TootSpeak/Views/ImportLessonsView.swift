@@ -125,7 +125,7 @@ struct ImportLessonsView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
+                buttonRow {
                     GlassActionButton(title: groups.isEmpty ? "选择文件夹" : "添加文件夹", icon: "folder", prominent: groups.isEmpty) {
                         pick(.folder)
                     }
@@ -134,26 +134,18 @@ struct ImportLessonsView: View {
                     }
                 }
                 if groups.isEmpty {
-                    Button {
-                        pick(.pack)
-                    } label: {
-                        Label("导入课程包（.tootpack）", systemImage: "shippingbox")
-                            .font(.system(size: 13, weight: .medium))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .disabled(importer.packActivity != nil)
-                    if cloudSync.isAvailable {
-                        Button {
-                            scanMessage = nil
-                            showingLinkEntry = true
-                        } label: {
-                            Label("粘贴 iCloud 分享链接", systemImage: "link.icloud")
-                                .font(.system(size: 13, weight: .medium))
+                    buttonRow {
+                        GlassActionButton(title: "导入课程包", icon: "shippingbox", prominent: false) {
+                            pick(.pack)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
-                        .disabled(shareCenter.incoming?.isRunning == true)
+                        .disabled(importer.packActivity != nil)
+                        if cloudSync.isAvailable {
+                            GlassActionButton(title: "粘贴 iCloud 链接", icon: "link.icloud", prominent: false) {
+                                scanMessage = nil
+                                showingLinkEntry = true
+                            }
+                            .disabled(shareCenter.incoming?.isRunning == true)
+                        }
                     }
                 }
                 if let activity = importer.packActivity {
@@ -176,6 +168,15 @@ struct ImportLessonsView: View {
                         .foregroundStyle(GlassPalette.roseQuartz)
                 }
             }
+        }
+    }
+
+    /// Buttons side by side, or stacked when they do not fit (longer languages, larger text)
+    private func buttonRow<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let buttons = content()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { buttons }
+            VStack(alignment: .leading, spacing: 10) { buttons }
         }
     }
 

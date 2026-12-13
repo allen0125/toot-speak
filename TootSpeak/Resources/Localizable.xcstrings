@@ -2548,18 +2548,18 @@
         }
       }
     },
-    "导入课程包（.tootpack）" : {
+    "导入课程包" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import a Course Pack (.tootpack)"
+            "value" : "Course Pack"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入课程包（.tootpack）"
+            "value" : "导入课程包"
           }
         }
       }
@@ -4736,18 +4736,18 @@
         }
       }
     },
-    "粘贴 iCloud 分享链接" : {
+    "粘贴 iCloud 链接" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste an iCloud Share Link"
+            "value" : "iCloud Link"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粘贴 iCloud 分享链接"
+            "value" : "粘贴 iCloud 链接"
           }
         }
       }
