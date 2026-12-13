@@ -22,6 +22,8 @@ final class CloudSyncEngine {
         case noAccount
         case restricted
         case syncing
+        /// Uploading in batches; this many changes are still to go
+        case uploading(Int)
         /// Changes still waiting to upload (offline, or the last attempt failed)
         case waiting(Int)
         case upToDate
@@ -64,6 +66,18 @@ final class CloudSyncEngine {
     @ObservationIgnored private let metadata: SyncMetadata
     @ObservationIgnored private var engine: CKSyncEngine?
     @ObservationIgnored private var container: CKContainer?
+    /// Records whose parent was missing in iCloud once (its save is retried after the parent's)
+    @ObservationIgnored private var parentRetried: Set<String> = []
+    /// Records saved without a parent because the parent kept failing
+    @ObservationIgnored private var skipParent: Set<String> = []
+    /// Fetches and sends under way (they overlap: a manual sync can run beside a scheduled one)
+    @ObservationIgnored private var activeSyncs = 0
+
+    /// Limits for one upload request. Small records go first and audio goes a few files at a time, so
+    /// each request is saved as it finishes; a library's audio in one request (hundreds of megabytes)
+    /// would start over from nothing whenever the app is suspended.
+    private static let batchRecordLimit = 100
+    private static let batchByteLimit = 20 * 1024 * 1024
 
     init(library: LibraryStore, activity: StudyActivityStore) {
         self.library = library
@@ -100,6 +114,7 @@ final class CloudSyncEngine {
         engine = nil
         container = nil
         Task { await old?.cancelOperations() }
+        activeSyncs = 0
         metadata.reset()
         status = .off
     }
@@ -150,7 +165,9 @@ final class CloudSyncEngine {
         case .collectionSaved(let id): save(.collection(id))
         case .collectionDeleted(let id): delete(.collection(id))
         case .lessonSaved(let id): save(.lesson(id))
-        case .audioSaved(let id): save(.audio(id))
+        case .audioSaved(let id):
+            metadata.clearParentOnly(SyncItem.audio(id).recordName)
+            save(.audio(id))
         case .lessonDeleted(let id):
             delete(.lesson(id))
             delete(.audio(id))
@@ -218,16 +235,25 @@ final class CloudSyncEngine {
             let file = metadata.outboxFile(for: recordID.recordName)
             guard (try? data.write(to: file, options: .atomic)) != nil else { return nil }
             let record = metadata.record(for: .lesson(lesson.id))
+            if !skipParent.contains(recordID.recordName) {
+                record.parent = collectionReference(lesson.collectionID)
+            }
             record["lessonID"] = lesson.id
             record["collectionID"] = lesson.collectionID
             record["payload"] = CKAsset(fileURL: file)
             return record
         case .audio:
-            guard let lesson = library.lessons.first(where: { SyncItem.key($0.id) == key }),
-                  library.hasAudio(lesson.id) else { return nil }
-            let url = library.audioURL(for: lesson)
-            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            guard let lesson = library.lessons.first(where: { SyncItem.key($0.id) == key }) else { return nil }
             let record = metadata.record(for: .audio(lesson.id))
+            if !skipParent.contains(recordID.recordName) {
+                record.parent = CKRecord.Reference(recordID: SyncItem.lesson(lesson.id).recordID, action: .none)
+            }
+            // Already in iCloud and only gaining its parent: leave the audio asset alone
+            if metadata.isParentOnly(recordID.recordName) && metadata.hasServerCopy(recordID.recordName) {
+                return record
+            }
+            let url = library.audioURL(for: lesson)
+            guard library.hasAudio(lesson.id), FileManager.default.fileExists(atPath: url.path) else { return nil }
             record["lessonID"] = lesson.id
             record["filename"] = lesson.audioFilename
             record["audio"] = CKAsset(fileURL: url)
@@ -284,15 +310,21 @@ final class CloudSyncEngine {
             }
         case .sentRecordZoneChanges(let sent):
             handleSent(sent)
+            if !status.isBlocking {
+                let pending = syncEngine.state.pendingRecordZoneChanges.count
+                if pending > 0 { status = .uploading(pending) }
+            }
         case .didFetchRecordZoneChanges(let fetched):
             if let error = fetched.error, error.code != .zoneNotFound {
                 status = .failed(Self.message(for: error))
             }
         case .willFetchChanges, .willSendChanges:
-            if status != .noAccount && status != .restricted { status = .syncing }
+            activeSyncs += 1
+            if status != .noAccount, status != .restricted, !status.isUploading { status = .syncing }
         case .didFetchChanges, .didSendChanges:
-            if case .failed = status { break }
-            if status == .noAccount || status == .restricted { break }
+            activeSyncs = max(0, activeSyncs - 1)
+            // Another fetch or send is still running: its own end settles the status
+            guard activeSyncs == 0, !status.isBlocking else { break }
             updateIdleStatus()
         default:
             break
@@ -426,6 +458,8 @@ final class CloudSyncEngine {
         guard let engine else { return }
         for record in sent.savedRecords {
             metadata.remember(record)
+            metadata.clearParentOnly(record.recordID.recordName)
+            parentRetried.remove(record.recordID.recordName)
             try? FileManager.default.removeItem(at: metadata.outboxFile(for: record.recordID.recordName))
         }
         for recordID in sent.deletedRecordIDs {
@@ -459,6 +493,16 @@ final class CloudSyncEngine {
                 engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncItem.zoneID))])
                 metadata.forget(recordID.recordName)
                 retry.append(.saveRecord(recordID))
+            case .referenceViolation:
+                // Its parent is not in iCloud (yet): send the parent first. If that does not help,
+                // send this record without a parent rather than never.
+                let name = recordID.recordName
+                if parentRetried.insert(name).inserted, let parent = parentItem(of: recordID) {
+                    retry.append(.saveRecord(parent.recordID))
+                } else {
+                    skipParent.insert(name)
+                }
+                retry.append(.saveRecord(recordID))
             case .unknownItem:
                 // Deleted in iCloud since this device last saw it
                 metadata.forget(recordID.recordName)
@@ -479,6 +523,98 @@ final class CloudSyncEngine {
         if !retry.isEmpty { engine.state.add(pendingRecordZoneChanges: retry) }
     }
 
+    /// The collection record a lesson belongs under, unless the collection stays on this device.
+    private func collectionReference(_ collectionID: String) -> CKRecord.Reference? {
+        guard let collection = library.collection(id: collectionID), collection.isPlaceholder != true else { return nil }
+        return CKRecord.Reference(recordID: SyncItem.collection(collectionID).recordID, action: .none)
+    }
+
+    private func parentItem(of recordID: CKRecord.ID) -> SyncItem? {
+        guard let (kind, key) = SyncItem.parse(recordID.recordName),
+              let lesson = library.lessons.first(where: { SyncItem.key($0.id) == key }) else { return nil }
+        switch kind {
+        case .lesson: return collectionReference(lesson.collectionID) == nil ? nil : .collection(lesson.collectionID)
+        case .audio: return .lesson(lesson.id)
+        default: return nil
+        }
+    }
+
+    // MARK: - Sharing support (CourseShareCenter)
+
+    enum SharingError: LocalizedError {
+        case syncOff
+        case noAccount
+        case placeholder
+        case empty
+        case notUploaded
+
+        var errorDescription: String? {
+            switch self {
+            case .syncOff: return String(localized: "请先在设置中打开 iCloud 同步：链接分享的是已同步到 iCloud 的课程")
+            case .noAccount: return String(localized: "请先在系统设置中登录 iCloud")
+            case .placeholder: return String(localized: "这个合集还在等待从 iCloud 同步，暂时不能分享")
+            case .empty: return String(localized: "合集里还没有课程")
+            case .notUploaded: return String(localized: "合集还没有上传到 iCloud，请联网后稍后再试")
+            }
+        }
+    }
+
+    /// The private database, while sync runs.
+    var privateDatabase: CKDatabase? {
+        engine == nil ? nil : container?.privateCloudDatabase
+    }
+
+    /// Readies a collection for its first share: every lesson and audio record gets its parent reference
+    /// (audio already in iCloud is not uploaded again), and the collection and lesson records are sent now.
+    /// Returns how many of the collection's records are still waiting to upload, such as new audio.
+    func prepareCollectionForSharing(_ collectionID: String) async throws -> Int {
+        guard let engine else { throw SharingError.syncOff }
+        if status == .noAccount || status == .restricted { throw SharingError.noAccount }
+        guard let collection = library.collection(id: collectionID) else { throw SharingError.empty }
+        guard collection.isPlaceholder != true else { throw SharingError.placeholder }
+        let lessons = library.lessons(in: collectionID)
+        guard !lessons.isEmpty else { throw SharingError.empty }
+
+        let collectionItem = SyncItem.collection(collectionID)
+        var scope: Set<CKRecord.ID> = [collectionItem.recordID]
+        if !metadata.hasServerCopy(collectionItem.recordName) { save(collectionItem) }
+        for lesson in lessons {
+            let lessonItem = SyncItem.lesson(lesson.id)
+            save(lessonItem)
+            scope.insert(lessonItem.recordID)
+            let audio = SyncItem.audio(lesson.id)
+            if metadata.hasServerCopy(audio.recordName) && !isPending(audio.recordID) {
+                metadata.markParentOnly(audio.recordName)
+                save(audio)
+                scope.insert(audio.recordID)
+            }
+        }
+        metadata.flush()
+        try await engine.sendChanges(CKSyncEngine.SendChangesOptions(scope: .recordIDs(Array(scope))))
+        guard metadata.hasServerCopy(collectionItem.recordName) else { throw SharingError.notUploaded }
+        return pendingUploads(in: collectionID)
+    }
+
+    /// The collection's records not in iCloud yet.
+    func pendingUploads(in collectionID: String) -> Int {
+        guard let engine else { return 0 }
+        var ids: Set<CKRecord.ID> = [SyncItem.collection(collectionID).recordID]
+        for lesson in library.lessons(in: collectionID) {
+            ids.insert(SyncItem.lesson(lesson.id).recordID)
+            ids.insert(SyncItem.audio(lesson.id).recordID)
+        }
+        return engine.state.pendingRecordZoneChanges.filter {
+            if case .saveRecord(let id) = $0 { return ids.contains(id) }
+            return false
+        }.count
+    }
+
+    /// Keeps the change tag of a record saved outside the engine (the collection record a share is attached to).
+    func rememberServerRecord(_ record: CKRecord) {
+        metadata.remember(record)
+        metadata.flush()
+    }
+
     private static func message(for error: CKError) -> String {
         switch error.code {
         case .quotaExceeded: return String(localized: "iCloud 储存空间已满，新的更改暂未上传")
@@ -487,6 +623,20 @@ final class CloudSyncEngine {
         case .badContainer, .missingEntitlement: return String(localized: "这个版本没有开通 iCloud 容器")
         default: return error.localizedDescription
         }
+    }
+}
+
+extension CloudSyncEngine.Status {
+    /// A state that keeps its message until the next sync attempt
+    var isBlocking: Bool {
+        switch self {
+        case .noAccount, .restricted, .failed: true
+        default: false
+        }
+    }
+
+    var isUploading: Bool {
+        if case .uploading = self { true } else { false }
     }
 }
 
@@ -501,16 +651,61 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                                                syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let pending = syncEngine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) }
         guard !pending.isEmpty else { return nil }
-        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
-            await self.recordToSend(recordID, removingIfGoneFrom: syncEngine)
+        return await nextBatch(from: pending, for: syncEngine)
+    }
+
+    /// Deletions, then small records (collections before their lessons), then audio, within
+    /// `batchRecordLimit` records and `batchByteLimit` bytes of assets (at least one record).
+    private func nextBatch(from pending: [CKSyncEngine.PendingRecordZoneChange],
+                           for syncEngine: CKSyncEngine) -> CKSyncEngine.RecordZoneChangeBatch? {
+        guard syncEngine === engine else { return nil }
+        var deletions: [CKRecord.ID] = []
+        var saves: [CKRecord.ID] = []
+        for change in pending {
+            switch change {
+            case .saveRecord(let id): saves.append(id)
+            case .deleteRecord(let id): deletions.append(id)
+            @unknown default: break
+            }
+        }
+        deletions = Array(deletions.prefix(Self.batchRecordLimit))
+        saves.sort { a, b in
+            let (ra, rb) = (Self.uploadRank(a), Self.uploadRank(b))
+            return ra != rb ? ra < rb : a.recordName < b.recordName
+        }
+        var records: [CKRecord] = []
+        var bytes = 0
+        for recordID in saves where deletions.count + records.count < Self.batchRecordLimit {
+            guard let record = recordToSend(recordID) else {
+                // Nothing left to upload for it (deleted, or audio not downloaded here)
+                syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                continue
+            }
+            let size = Self.assetBytes(of: record)
+            if !records.isEmpty && bytes + size > Self.batchByteLimit { break }
+            records.append(record)
+            bytes += size
+        }
+        guard !records.isEmpty || !deletions.isEmpty else { return nil }
+        return CKSyncEngine.RecordZoneChangeBatch(recordsToSave: records, recordIDsToDelete: deletions)
+    }
+
+    private static func uploadRank(_ recordID: CKRecord.ID) -> Int {
+        switch SyncItem.parse(recordID.recordName)?.kind {
+        case .settings: 0
+        case .collection: 1
+        case .lesson: 2
+        case .progress, .vocabulary, .dayLog: 3
+        case .audio: 4
+        case nil: 5
         }
     }
 
-    private func recordToSend(_ recordID: CKRecord.ID, removingIfGoneFrom syncEngine: CKSyncEngine) -> CKRecord? {
-        guard syncEngine === engine else { return nil }
-        if let record = recordToSend(recordID) { return record }
-        // Nothing left to upload for it (deleted, or audio not downloaded here)
-        syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        return nil
+    private static func assetBytes(of record: CKRecord) -> Int {
+        record.allKeys().reduce(0) { total, key in
+            guard let url = (record[key] as? CKAsset)?.fileURL,
+                  let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return total }
+            return total + size
+        }
     }
 }

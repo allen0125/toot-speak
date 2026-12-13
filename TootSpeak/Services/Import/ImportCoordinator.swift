@@ -155,34 +155,61 @@ final class ImportCoordinator {
             let target = library.ensureCollection(id: packCollection.id, name: packCollection.name)
             var added = 0, updated = 0
             for entry in contents.entries {
-                var lesson = entry.lesson
-                if let existing = library.lesson(id: lesson.id) {
-                    lesson.collectionID = existing.collectionID
-                    lesson.order = existing.order
-                    updated += 1
-                } else {
-                    if target.id != packCollection.id { lesson.order = library.nextOrder(in: target.id) }
-                    lesson.collectionID = target.id
+                if try installImported(entry.lesson, audio: entry.audioURL, sourceCollectionID: packCollection.id,
+                                       into: target, grantID: grantID) {
                     added += 1
-                }
-                try library.install(lesson, movingAudioFrom: entry.audioURL)
-                // Lessons that were never matched against their audio still get aligned here
-                if lesson.alignment == nil || lesson.alignment?.method == .lrc || lesson.alignment?.method == .estimated {
-                    realign(lesson.id)
-                }
-                if lesson.analysis == nil, let grantID, grantID == ai.automaticAnalysisGrantID {
-                    analyze(lesson.id, grantID: grantID)
+                } else {
+                    updated += 1
                 }
             }
-            notice = String(localized: "已导入「\(target.name)」：") + [added > 0 ? String(localized: "新增 \(added) 课") : nil,
-                                                                        updated > 0 ? String(localized: "更新 \(updated) 课") : nil]
-                .compactMap { $0 }.joined(separator: String(localized: "，"))
+            notice = Self.importSummary(target.name, added: added, updated: updated)
             lastMessage = nil
             return true
         } catch {
             lastMessage = String(localized: "课程包导入失败：\(error.localizedDescription)")
             return false
         }
+    }
+
+    /// The grant under which imported lessons are analysed automatically, read once when an import starts.
+    var automaticAnalysisGrantID: UUID? { ai.automaticAnalysisGrantID }
+
+    /// Adds a lesson from a course pack or a shared collection, or updates the one with its ID in place
+    /// (keeping its collection and position). With no `audio`, the lesson's audio already here is kept.
+    /// Returns whether the lesson is new.
+    @discardableResult
+    func installImported(_ incoming: Lesson, audio: URL?, sourceCollectionID: String,
+                         into target: LessonCollection, grantID: UUID?) throws -> Bool {
+        var lesson = incoming
+        let isNew: Bool
+        if let existing = library.lesson(id: lesson.id) {
+            lesson.collectionID = existing.collectionID
+            lesson.order = existing.order
+            isNew = false
+        } else {
+            if target.id != sourceCollectionID { lesson.order = library.nextOrder(in: target.id) }
+            lesson.collectionID = target.id
+            isNew = true
+        }
+        if let audio {
+            try library.install(lesson, movingAudioFrom: audio)
+        } else {
+            library.update(lesson)
+        }
+        // Lessons that were never matched against their audio still get aligned here
+        if lesson.alignment == nil || lesson.alignment?.method == .lrc || lesson.alignment?.method == .estimated {
+            realign(lesson.id)
+        }
+        if lesson.analysis == nil, let grantID, grantID == ai.automaticAnalysisGrantID {
+            analyze(lesson.id, grantID: grantID)
+        }
+        return isNew
+    }
+
+    static func importSummary(_ name: String, added: Int, updated: Int) -> String {
+        String(localized: "已导入「\(name)」：") + [added > 0 ? String(localized: "新增 \(added) 课") : nil,
+                                                   updated > 0 ? String(localized: "更新 \(updated) 课") : nil]
+            .compactMap { $0 }.joined(separator: String(localized: "，"))
     }
 
     func realign(_ lessonID: String) {

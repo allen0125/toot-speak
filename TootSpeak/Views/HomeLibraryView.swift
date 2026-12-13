@@ -7,6 +7,7 @@ struct HomeLibraryView: View {
     @Environment(StudyActivityStore.self) private var activity
     @Environment(ImportCoordinator.self) private var importer
     @Environment(AISettingsStore.self) private var ai
+    @Environment(CloudSyncEngine.self) private var cloudSync
 
     @State private var selectedCollectionID: String?
     @State private var isSearching = false
@@ -19,6 +20,7 @@ struct HomeLibraryView: View {
     @State private var deletingLesson: Lesson?
     @State private var deletingCollection: LessonCollection?
     @State private var exportedPack: ExportedPack?
+    @State private var linkSharingCollection: LessonCollection?
     @State private var exportError: String?
     @State private var sharingPrompt: LessonSharingPrompt?
 
@@ -62,6 +64,11 @@ struct HomeLibraryView: View {
             .sheet(item: $exportedPack) { pack in
                 ActivityShareSheet(items: [pack.url])
                     .presentationDetents([.medium, .large])
+            }
+            .sheet(item: $linkSharingCollection) { collection in
+                CollectionShareSheet(collection: collection)
+                    .presentationDetents([.medium])
+                    .presentationBackground(.ultraThinMaterial)
             }
             .alert("导出失败", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
                 Button("好", role: .cancel) {}
@@ -112,6 +119,12 @@ struct HomeLibraryView: View {
                     let key = args[idx + 1]
                     activeStudioLesson = key == "first" ? library.lessons.first : library.lesson(id: key)
                 }
+                #if DEBUG
+                if let idx = args.firstIndex(of: "--share-link"), idx + 1 < args.count {
+                    let key = args[idx + 1]
+                    linkSharingCollection = key == "first" ? library.collections.first : library.collection(id: key)
+                }
+                #endif
             }
         }
     }
@@ -322,6 +335,11 @@ struct HomeLibraryView: View {
                                     Button("重命名", systemImage: "pencil") {
                                         renameText = c.name
                                         renamingCollection = c
+                                    }
+                                    if cloudSync.isAvailable && c.isPlaceholder != true {
+                                        Button("通过 iCloud 链接分享", systemImage: "link.icloud") {
+                                            linkSharingCollection = c
+                                        }
                                     }
                                     Button("导出课程包", systemImage: "shippingbox") {
                                         export(c)

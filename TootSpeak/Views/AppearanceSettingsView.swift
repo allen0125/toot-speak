@@ -266,6 +266,8 @@ extension AppearanceSettingsView {
             return String(localized: "未登录 iCloud：请在系统设置中登录 Apple 账户")
         case .restricted:
             return String(localized: "此设备限制使用 iCloud")
+        case .uploading(let count):
+            return String(localized: "正在上传，还剩 \(count) 项")
         case .waiting(let count):
             return String(localized: "\(count) 项更改等待上传")
         case .upToDate:

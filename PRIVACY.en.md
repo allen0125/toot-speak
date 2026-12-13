@@ -14,6 +14,12 @@ When you are signed in to iCloud, the app can sync your library (collections, le
 
 You can turn sync off at any time in Settings › iCloud Sync; the data on your device stays. To delete the copy in iCloud, remove Toot Speak's data in the system Settings › Apple Account › iCloud › Manage Storage. The app then turns sync off by itself, and the data on your device is not affected.
 
+## Sharing through iCloud links
+
+With iCloud sync on, you can create an iCloud link for a collection. The collection's lessons, audio and analysis notes stay in your iCloud; nothing is uploaded to the developer or a third-party cloud drive. Anyone with the link who has Toot Speak and an iCloud account can import a copy of the collection into their library, and they leave the share automatically once the import is done. Your study progress, saved words and other collections are not shared. You can reset the link or stop sharing at any time from the collection's menu; people who already imported keep their copies. Share only material you have the right to share.
+
+When you open a link someone else shared, the app joins the share with your iCloud account, downloads the collection and then leaves the share; the sender can see you as a participant in iCloud until you leave.
+
 ## Microphone and speech recognition
 
 When you import a lesson, the app uses the on-device speech recognition model to write a transcript or correct the timings. The model may need to be downloaded from Apple the first time. During practice, the app uses the microphone only when you start recording. Your latest practice recording is kept in a temporary file so you can play it back, and the next recording replaces it. Neither lesson audio nor practice recordings are sent to an AI analysis service. You can manage these permissions in the system Settings.
