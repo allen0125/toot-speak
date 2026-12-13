@@ -179,6 +179,57 @@ final class CourseShareCenter {
         }
     }
 
+    /// A share link pasted into the app, for when tapping it did not open the app (some in-app
+    /// browsers, WeChat's among them, keep icloud.com links to themselves).
+    func receive(link url: URL) {
+        guard importTask == nil, incoming?.isRunning != true else { return }
+        let title = String(localized: "分享的合集")
+        guard let container else {
+            incoming = IncomingImport(title: title, phase: .failed(ShareError.unavailable.localizedDescription))
+            return
+        }
+        incoming = IncomingImport(title: title, phase: .joining)
+        importTask = Task { [weak self] in
+            do {
+                let metadata = try await container.shareMetadata(for: url)
+                try Task.checkCancellation()
+                self?.importTask = nil
+                self?.receive(metadata)
+            } catch {
+                self?.importTask = nil
+                let code = (error as? CKError)?.code
+                if error is CancellationError || code == .operationCancelled {
+                    self?.setPhase(.finished(String(localized: "已取消导入")))
+                } else if code == .invalidArguments || code == .unknownItem {
+                    // CloudKit cannot read the link, or no share sits behind it any more
+                    self?.setPhase(.failed(String(localized: "链接无效，或分享已停止、链接已重置。请向分享者要一个新链接。")))
+                } else {
+                    self?.setPhase(.failed(Self.message(for: error)))
+                }
+            }
+        }
+    }
+
+    /// The iCloud share link in pasted text (a message may wrap it in other words), if there is one.
+    nonisolated static func shareLink(in text: String) -> URL? {
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        let matches = detector.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        // A link copied without its scheme is detected as http
+        let urls = matches.compactMap(\.url).compactMap { url -> URL? in
+            guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+            if parts.scheme?.lowercased() == "http" { parts.scheme = "https" }
+            return parts.url
+        }
+        return urls.first(where: isShareLink)
+    }
+
+    /// iCloud share links: icloud.com, or icloud.com.cn for Apple Accounts in mainland China.
+    nonisolated static func isShareLink(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host()?.lowercased() else { return false }
+        return ["icloud.com", "www.icloud.com", "icloud.com.cn", "www.icloud.com.cn"].contains(host)
+            && url.path().hasPrefix("/share/")
+    }
+
     func cancelImport() {
         importTask?.cancel()
     }

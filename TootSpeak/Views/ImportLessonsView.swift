@@ -10,6 +10,8 @@ struct ImportLessonsView: View {
     @Environment(ImportCoordinator.self) private var importer
     @Environment(AISettingsStore.self) private var ai
     @Environment(StudyActivityStore.self) private var activity
+    @Environment(CloudSyncEngine.self) private var cloudSync
+    @Environment(CourseShareCenter.self) private var shareCenter
     @Environment(\.dismiss) private var dismiss
 
     @State private var groups: [ImportPlanner.Group] = []
@@ -23,6 +25,10 @@ struct ImportLessonsView: View {
     @State private var sharingPrompt: LessonSharingPrompt?
     @State private var isImporting = false
     @State private var importedCount = 0
+    @State private var showingLinkEntry = false
+    @State private var linkText = ""
+    /// A pasted share link, handed to the share center once this sheet is gone (it shows its own sheet)
+    @State private var pendingShareLink: URL?
 
     static let transcriptTypes: [UTType] = [UTType(filenameExtension: "lrc") ?? .plainText, .plainText, .text]
     static let audioTypes: [UTType] = [.audio, .mp3, .mpeg4Audio, .wav, .aiff]
@@ -77,6 +83,16 @@ struct ImportLessonsView: View {
                     Task { await add(urls, asFolders: folders) }
                 }
             }
+            .alert("通过 iCloud 链接导入", isPresented: $showingLinkEntry) {
+                TextField("分享链接", text: $linkText)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                Button("导入") { submitShareLink() }
+                Button("取消", role: .cancel) { linkText = "" }
+            } message: {
+                Text("粘贴分享者发来的链接。在微信等 App 里点开链接没有打开 Toot Speak 时，可以在这里导入。")
+            }
             .onAppear {
                 analysisGrantID = ai.automaticAnalysisGrantID
                 #if DEBUG
@@ -84,7 +100,16 @@ struct ImportLessonsView: View {
                 if let i = args.firstIndex(of: "--scan-folder"), i + 1 < args.count, groups.isEmpty {
                     Task { await add([URL(fileURLWithPath: args[i + 1])], asFolders: true) }
                 }
+                if let i = args.firstIndex(of: "--paste-share-link"), i + 1 < args.count {
+                    linkText = args[i + 1]
+                    if args.contains("--submit-share-link") { submitShareLink() } else { showingLinkEntry = true }
+                }
                 #endif
+            }
+            .onDisappear {
+                guard let url = pendingShareLink else { return }
+                pendingShareLink = nil
+                shareCenter.receive(link: url)
             }
         }
     }
@@ -118,6 +143,18 @@ struct ImportLessonsView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .disabled(importer.packActivity != nil)
+                    if cloudSync.isAvailable {
+                        Button {
+                            scanMessage = nil
+                            showingLinkEntry = true
+                        } label: {
+                            Label("粘贴 iCloud 分享链接", systemImage: "link.icloud")
+                                .font(.system(size: 13, weight: .medium))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .disabled(shareCenter.incoming?.isRunning == true)
+                    }
                 }
                 if let activity = importer.packActivity {
                     HStack(spacing: 8) {
@@ -140,6 +177,18 @@ struct ImportLessonsView: View {
                 }
             }
         }
+    }
+
+    /// Closes this sheet and imports the pasted link's collection (the share center shows the progress).
+    private func submitShareLink() {
+        let text = linkText
+        linkText = ""
+        guard let url = CourseShareCenter.shareLink(in: text) else {
+            scanMessage = String(localized: "没有找到 iCloud 分享链接，请复制分享者发来的完整链接")
+            return
+        }
+        pendingShareLink = url
+        dismiss()
     }
 
     private var allowedTypes: [UTType] {

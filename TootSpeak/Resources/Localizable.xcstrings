@@ -1400,6 +1400,22 @@
         }
       }
     },
+    "分享链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享链接"
+          }
+        }
+      }
+    },
     "初中级" : {
       "localizations" : {
         "en" : {
@@ -2400,6 +2416,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "对齐中…"
+          }
+        }
+      }
+    },
+    "导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入"
           }
         }
       }
@@ -4224,6 +4256,22 @@
         }
       }
     },
+    "没有找到 iCloud 分享链接，请复制分享者发来的完整链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iCloud share link found. Copy the whole link the sender gave you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到 iCloud 分享链接，请复制分享者发来的完整链接"
+          }
+        }
+      }
+    },
     "没有找到匹配的课程" : {
       "localizations" : {
         "en" : {
@@ -4684,6 +4732,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除"
+          }
+        }
+      }
+    },
+    "粘贴 iCloud 分享链接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste an iCloud Share Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴 iCloud 分享链接"
+          }
+        }
+      }
+    },
+    "粘贴分享者发来的链接。在微信等 App 里点开链接没有打开 Toot Speak 时，可以在这里导入。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the link the sender gave you. Use this when tapping the link in an app such as WeChat does not open Toot Speak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴分享者发来的链接。在微信等 App 里点开链接没有打开 Toot Speak 时，可以在这里导入。"
           }
         }
       }
@@ -6124,6 +6204,22 @@
         }
       }
     },
+    "通过 iCloud 链接导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from an iCloud Link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 iCloud 链接导入"
+          }
+        }
+      }
+    },
     "遮蔽自测" : {
       "localizations" : {
         "en" : {
@@ -6328,6 +6424,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接会失效，已经导入的人仍保留自己的副本。"
+          }
+        }
+      }
+    },
+    "链接无效，或分享已停止、链接已重置。请向分享者要一个新链接。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link is not valid, or sharing has stopped or the link was reset. Ask the sender for a new link."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接无效，或分享已停止、链接已重置。请向分享者要一个新链接。"
           }
         }
       }
